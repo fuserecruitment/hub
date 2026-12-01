@@ -178,7 +178,11 @@
   .draft-label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
   .draft textarea{background:var(--white);min-height:180px;font-size:14px;}
   .tip{font-size:13px;color:var(--ink-soft);margin-top:10px;}
-  textarea.prompt{min-height:260px;font-size:13px;margin:10px 0;}
+  textarea.prompt{min-height:300px;font-size:13px;margin:10px 0;}
+  .prompt-box{margin:0 0 16px;padding:12px 14px;background:var(--steel);border-radius:var(--radius-md);}
+  .prompt-box .tip{margin-top:8px;}
+  .prompt-box textarea.prompt{background:var(--white);}
+  .edited-pill{margin-left:6px;font-size:11px;font-weight:600;border-radius:100px;padding:2px 8px;background:var(--blue);color:#fff;}
 
   .placeholder{text-align:center;padding:48px 20px;color:var(--ink-soft);}
   .placeholder h2{font-size:18px;margin-bottom:6px;}
@@ -306,22 +310,22 @@
               <label class="field-label" for="notes">Anything else to mention (optional)</label>
               <input type="text" id="notes" maxlength="300" placeholder="e.g. immediate start, great team, I placed someone here last year" style="margin-bottom:16px">
 
+              <details class="prompt-box" id="promptBox">
+                <summary>See or edit the prompt <span class="edited-pill" id="editedPill" hidden>Edited</span></summary>
+                <p class="tip">This is exactly what the AI is asked. Change anything you like, for example the tone, the length or what to leave out. Your changes are only used for your captions on this job, and aren't saved.</p>
+                <textarea class="prompt" id="prompt" spellcheck="false" aria-label="Prompt sent to the AI"></textarea>
+                <div class="btn-row">
+                  <button class="btn secondary small" type="button" id="resetPrompt">Reset to standard prompt</button>
+                  <button class="btn secondary small" type="button" id="copyPrompt">Copy prompt</button>
+                  <a class="btn secondary small" href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Open Copilot &nearr;</a>
+                </div>
+              </details>
+
               <div class="btn-row">
                 <button class="btn" type="button" id="generate">Write my captions</button>
               </div>
               <div class="status" id="genStatus" role="status" aria-live="polite"></div>
               <div id="drafts" class="drafts" aria-live="polite"></div>
-            </div>
-
-            <div class="card">
-              <details>
-                <summary>Prefer Copilot? Copy the prompt instead</summary>
-                <textarea class="prompt" id="prompt" spellcheck="false"></textarea>
-                <div class="btn-row">
-                  <button class="btn secondary small" type="button" id="copyPrompt">Copy prompt</button>
-                  <a class="btn secondary small" href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Open Copilot &nearr;</a>
-                </div>
-              </details>
             </div>
           </div>
         </section>
@@ -343,6 +347,7 @@
    ===================================================================== */
 const WORKER = 'https://fuse-social-posts.marketing-1b3.workers.dev';
 const JOBS_CACHE_MINUTES = 60;
+const MAX_PROMPT_CHARS = 15000;   // same limit as the worker
 
 /* Keys must match the worker's lists (worker/src/index.js) and the
    "Write caption" flow (FLOW_SPEC.md). The guide text is used in the
@@ -359,8 +364,10 @@ const ANGLES = {
   urgent:   { label: 'Urgent start',          guide: 'Lead with the fact that the role needs someone soon. Create urgency without sounding desperate.' },
 };
 
-/* The Copilot prompt. Keep the style rules in step with the "Write caption"
-   prompt in Power Automate (FLOW_SPEC.md, step 3). */
+/* The standard prompt. It's shown in "See or edit the prompt", and whatever
+   is in that box (edited or not) is what "Write my captions" sends to the AI.
+   The same text is used for Copy prompt (Copilot). Keep the OUTPUT section:
+   the page splits the AI's reply into drafts on the --- line. */
 const PROMPT_TEMPLATE = `You are helping a recruitment consultant at Fuse Recruitment write a social media post to promote one of their live jobs.
 
 WHAT TO WRITE
@@ -392,7 +399,8 @@ FUSE STYLE RULES
 - Only use facts from the job details above. Never invent pay, benefits, client names or numbers. Take pay from the job ad if it is there; otherwise leave it out.
 - Do not name the client company unless it appears in the job ad.
 
-Give me 2 different versions so I can pick one, then I will edit it to sound like me.`;
+OUTPUT
+Write 2 different versions. Put a line containing only --- between them. Output only the two posts: no headings, no labels, no notes before or after.`;
 
 /* =====================================================================
    APP
@@ -405,7 +413,7 @@ const store = {
 const WORK_TYPES = { FULL_TIME: 'Full time', PART_TIME: 'Part time', CONTRACTOR: 'Contract/temp', TEMPORARY: 'Contract/temp', 'CONTRACT/TEMP': 'Contract/temp', INTERN: 'Graduate' };
 
 let JOBS = [];
-const state = { selected: null, platform: store.get('platform') || 'linkedin', angle: 'straight', busy: false };
+const state = { selected: null, platform: store.get('platform') || 'linkedin', angle: 'straight', busy: false, promptEdited: false };
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fmtDate(iso) { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : ''; }
@@ -514,6 +522,7 @@ function selectJob(j) {
   $('dSummary').textContent = j.summary;
   $('dDesc').textContent = j.description || 'The full ad is on the website.';
   $('drafts').innerHTML = ''; $('genStatus').textContent = ''; $('genStatus').className = 'status';
+  setEdited(false);
   updatePrompt();
   if (window.innerWidth <= 1100) $('jobPanel').scrollIntoView({ behavior: 'smooth' });
 }
@@ -556,7 +565,18 @@ function buildPrompt(j, o) {
   };
   return PROMPT_TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '');
 }
-function updatePrompt() { if (state.selected) $('prompt').value = buildPrompt(state.selected, options()); }
+/* The prompt box follows the options until someone types in it. After that
+   their edits are kept (even if they change the platform or angle) until
+   they click "Reset to standard prompt" or pick another job. */
+function updatePrompt() {
+  if (state.selected && !state.promptEdited) $('prompt').value = buildPrompt(state.selected, options());
+}
+function setEdited(on) {
+  state.promptEdited = on;
+  $('editedPill').hidden = !on;
+}
+$('prompt').addEventListener('input', () => setEdited(true));
+$('resetPrompt').addEventListener('click', () => { setEdited(false); updatePrompt(); toast('Prompt reset'); });
 
 /* ---------- AI captions ---------- */
 function splitDrafts(text) {
@@ -571,7 +591,13 @@ $('generate').addEventListener('click', async () => {
   $('genStatus').className = 'status working'; $('genStatus').textContent = 'Writing your captions. This takes about 15 seconds.';
   $('drafts').innerHTML = '';
   try {
-    const data = await post('/api/caption', { jobId: j.id, platform: o.platform, angle: o.angle, name: o.name, role: o.role, notes: o.notes });
+    if (!$('prompt').value.trim()) { setEdited(false); updatePrompt(); }
+    const prompt = $('prompt').value.trim();
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      $('promptBox').open = true;
+      throw new Error(`the prompt is ${prompt.length.toLocaleString()} characters, and the limit is ${MAX_PROMPT_CHARS.toLocaleString()}. Shorten it, for example by cutting the full job ad down to the key points`);
+    }
+    const data = await post('/api/caption', { jobId: j.id, platform: o.platform, angle: o.angle, name: o.name, role: o.role, notes: o.notes, prompt });
     const drafts = splitDrafts(data.reply);
     if (!drafts[0]) throw new Error('The AI sent back an empty reply');
     $('drafts').innerHTML = drafts.map((d, i) => `
@@ -584,7 +610,7 @@ $('generate').addEventListener('click', async () => {
     $('generate').textContent = 'Write new versions';
   } catch (err) {
     $('genStatus').className = 'status';
-    $('genStatus').innerHTML = `<div class="error">Couldn't write captions: ${esc(err.message)}. Try again, or copy the prompt into Copilot below.</div>`;
+    $('genStatus').innerHTML = `<div class="error">Couldn't write captions: ${esc(err.message)}. Try again, or open "See or edit the prompt" and use Copy prompt with Copilot.</div>`;
   } finally {
     state.busy = false; $('generate').disabled = false;
   }

@@ -43,8 +43,9 @@ wrangler deploy
 - `/api/jobs`: nothing from the page. It always sends the flow an empty `{}`.
 - `/api/caption`: only a job reference (`BH-` and digits), a platform
   (`linkedin`, `instagram`, `facebook`), an angle (`straight`, `growth`,
-  `culture`, `urgent`), and name, role and notes cut to 80, 80 and 300
-  characters. Anything else is dropped. If you add a platform or angle to
+  `culture`, `urgent`), name, role and notes cut to 80, 80 and 300
+  characters, and the prompt from the page (which each person can edit)
+  cut to 15,000 characters. Anything else is dropped. If you add a platform or angle to
   the page, add it to `PLATFORMS` / `ANGLES` in `src/index.js` too.
 
 ## CORS

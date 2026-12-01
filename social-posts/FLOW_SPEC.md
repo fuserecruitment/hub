@@ -6,15 +6,15 @@ is stored in this public repo. Instead:
 ```
 fuserecruitment.com ──(1. Sync jobs, hourly)──► SharePoint "Jobs" list
                                                      │
-page ──► worker /api/jobs ────► 2. Get jobs ─────────┤
-page ──► worker /api/caption ─► 3. Write caption ────┘──► Run a prompt
+page ──► worker /api/jobs ────► 2. Get jobs ─────────┘
+page ──► worker /api/caption ─► 3. Write caption ──────► Run a prompt
 ```
 
 1. **Sync jobs** (scheduled, hourly) copies the live jobs from the website
    into the Jobs list. It only opens job pages that are new or have changed.
 2. **Get jobs** (HTTP trigger) returns the open jobs to the page.
-3. **Write caption** (HTTP trigger) looks up one job, asks the AI for two
-   caption drafts and returns them.
+3. **Write caption** (HTTP trigger) sends the prompt from the page (which
+   each person can edit) to the AI and returns the caption drafts.
 
 The browser doesn't call flows 2 and 3 directly. It calls the Cloudflare
 Worker (`worker/`), which holds their signed trigger URLs as secrets. See
@@ -159,8 +159,13 @@ The page keeps what it gets for an hour per browser tab, and has a
 ## 3. Write caption
 
 ```
-When an HTTP request is received → Get items (1 job) → Compose "Prompt input" → Run a prompt → Response
+When an HTTP request is received → Run a prompt → Compose "Reply text" → Response
 ```
+
+The page builds the full prompt itself (job details, platform, angle, who's
+posting and the Fuse style rules), shows it under **See or edit the prompt**,
+and sends whatever is in that box. So each person can change the prompt for
+their own captions, and the flow just passes it to the AI.
 
 ### 3.1 Trigger
 
@@ -173,92 +178,74 @@ When an HTTP request is received → Get items (1 job) → Compose "Prompt input
   "angle": "growth",
   "name": "Sam Taylor",
   "role": "Senior Consultant",
-  "notes": "immediate start"
+  "notes": "immediate start",
+  "prompt": "You are helping a recruitment consultant at Fuse Recruitment write a social media post..."
 }
 ```
 
 **Who can trigger the flow**: **Anyone**. The worker has already checked
 that `jobId` looks like a reference and that `platform` and `angle` are
-from the known lists, and it cuts `name`, `role` and `notes` short.
+from the known lists. It cuts `name`, `role` and `notes` short, and
+`prompt` to 15,000 characters. Only `prompt` is used below; the others are
+there for the run history, so you can see what was asked for.
 
-### 3.2 Get the job
+### 3.2 Run a prompt
 
-**SharePoint: Get items** `Get job` from Jobs. Filter query
-`Reference eq '@{triggerBody()?['jobId']}'`, Top count 1.
-
-### 3.3 Compose "Prompt input"
-
-One block of text for the AI. In the expression editor:
-
-```
-concat(
- 'PLATFORM: ', triggerBody()?['platform'], decodeUriComponent('%0A'),
- 'ANGLE: ', triggerBody()?['angle'], decodeUriComponent('%0A'),
- 'POSTED BY: ', if(empty(triggerBody()?['name']), 'the Fuse Recruitment company page (write as "we")', concat(triggerBody()?['name'], if(empty(triggerBody()?['role']), '', concat(', ', triggerBody()?['role'])), ' at Fuse Recruitment (write in first person and invite people to message them)')), decodeUriComponent('%0A'),
- 'ALSO MENTION: ', if(empty(triggerBody()?['notes']), 'nothing extra', triggerBody()?['notes']), decodeUriComponent('%0A%0A'),
- 'JOB TITLE: ', first(body('Get_job')?['value'])?['Title'], decodeUriComponent('%0A'),
- 'LOCATION: ', first(body('Get_job')?['value'])?['Location'], decodeUriComponent('%0A'),
- 'WORK TYPE: ', first(body('Get_job')?['value'])?['WorkType'], decodeUriComponent('%0A'),
- 'JOB REFERENCE: ', triggerBody()?['jobId'], decodeUriComponent('%0A'),
- 'LINK TO APPLY: ', first(body('Get_job')?['value'])?['Url'], decodeUriComponent('%0A'),
- 'SUMMARY: ', first(body('Get_job')?['value'])?['Summary'], decodeUriComponent('%0A%0A'),
- 'FULL JOB AD:', decodeUriComponent('%0A'), first(body('Get_job')?['value'])?['Description']
-)
-```
-
-### 3.4 Run a prompt
-
-Create a new AI Builder Prompt (AI Builder → Prompts), named
-**Social post caption**, same model as the Automation Finder prompt, with a
-single **Text input** variable. Set its body to the text below, with the
-input variable where it says `[INPUT]`.
+Create an AI Builder Prompt (AI Builder → Prompts) named
+**Social post caption**, with one **Text input** called `Request`. GPT-4.1
+is a good default: fast, and good at following rules. Its body is a thin
+wrapper, because the real instructions come from the page:
 
 ```
-You write social media posts for consultants at Fuse Recruitment, an Australian recruitment agency, to promote one of their live jobs.
-
-The request and the job are below.
+You write social media posts for staff at Fuse Recruitment, an Australian recruitment agency. A staff member's request is below. It includes the job details and how they want the post written. Follow it.
 
 [INPUT]
 
-PLATFORM RULES
-- linkedin: 80 to 150 words. Open with a strong first line that makes people stop scrolling. Short paragraphs. Finish with a clear call to action and the link to apply. Add 3 relevant hashtags on the last line.
-- instagram: 50 to 100 words. Punchy first line. Links are not clickable on Instagram, so tell people to apply through the link in our bio or to search the job reference on fuserecruitment.com. Add 4 to 6 relevant hashtags on the last line.
-- facebook: 60 to 120 words. Friendly and conversational. Include the link to apply. 2 or 3 relevant hashtags at most.
-
-ANGLES
-- straight: lead with the role, location and pay (if the ad gives it). Factual and easy to scan.
-- growth: lead with what the role does for the candidate's career: skills, progression, where it can take them.
-- culture: lead with what it is like to work there: the team, the environment, the day-to-day.
-- urgent: lead with the fact that the role needs someone soon. Create urgency without sounding desperate.
-
-FUSE STYLE RULES
-- Write like a real person: clear, plain-spoken, engaging and friendly. Speak to one person ("you").
-- Australian spelling. Sentence case. Short sentences.
-- No emoji. No em dashes: use a full stop or a comma instead.
-- Avoid corporate filler such as leverage, synergy, utilise, passionate, best-in-class, cutting-edge and game-changer.
-- Digits for numbers ($90k, 3 roles, 6 weeks). Australian dollars without "AUD".
-- Only use facts from the job details. Never invent pay, benefits, client names or numbers. Take pay from the full job ad if it is there; otherwise leave it out.
-- Do not name the client company unless the job ad names it.
-
-OUTPUT
-Write 2 different versions. Put a line containing only --- between them. Output only the two posts: no headings, no labels, no notes before or after.
+Whatever the request says, always:
+- Use Australian spelling and never use em dashes.
+- Only use facts from the job details in the request. Never invent pay, benefits, client names or numbers.
+- Output only the posts themselves. If there is more than one version, put a line containing only --- between them.
 ```
 
-In the flow, point **Run a prompt** at this prompt and set its Text input
-to `outputs('Prompt_input')`.
+Replace `[INPUT]` with the `Request` input. In the flow, set **Run a
+prompt**'s Request to `triggerBody()?['prompt']`.
 
-The same style rules are in the page's Copilot prompt (`PROMPT_TEMPLATE` in
-`index.html`). If you change one, change the other.
+The standard prompt staff start from is `PROMPT_TEMPLATE` in
+`index.html` (platform and angle wording in `PLATFORMS` / `ANGLES`). To
+change what everyone starts with, change it there.
 
-### 3.5 Response
+### 3.3 Compose "Reply text"
+
+Inputs: the **Run a prompt** step's text output, from the dynamic content
+list (labelled "Text" or "responsetext").
+
+### 3.4 Response
 
 - **Status code**: 200
 - **Headers**: `Content-Type` = `application/json`
-- **Body** (expression), using the **Run a prompt** step's text output:
-  `addProperty(json('{}'), 'reply', <Run a prompt text output>)`
+- **Body** (expression): `addProperty(json('{}'), 'reply', outputs('Reply_text'))`
 
 The page splits `reply` on the `---` line and shows each draft with a Copy
-button. If the AI forgets the `---`, the page shows it as one draft.
+button. If there's no `---` (for example someone edited the prompt to ask
+for one version), it shows one draft.
+
+### Updating a flow built from the earlier version of this guide
+
+The first version looked the job up and built the prompt inside the flow.
+To switch it over:
+
+1. **Trigger**: click **Use sample payload to generate schema** again and
+   paste the sample in 3.1, so `prompt` appears in the dynamic content.
+2. In **Run a prompt**, set **Request** to `triggerBody()?['prompt']`.
+3. Delete the **Prompt input** Compose and the **Get job** action (nothing
+   uses them now).
+4. Edit the **Social post caption** AI Builder prompt and replace its body
+   with the wrapper in 3.2.
+5. Save. Reply text and Response stay as they are.
+
+Until you do this, captions still work: the old flow ignores `prompt` and
+uses its own built-in instructions, so edits in the page just won't take
+effect.
 
 ## 4. Wire it up
 

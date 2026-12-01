@@ -80,13 +80,20 @@ Match `automation-finder/index.html`, the reference tool page.
 - Job data is never committed: job ads can name consultants. It reaches the
   page at runtime from the Jobs list via `/api/jobs`, and is kept in
   sessionStorage for an hour (`JOBS_CACHE_MINUTES`).
-- `/api/caption` only passes on a job reference, a platform, an angle and
-  short name/role/notes (see the worker). The flow looks the job up itself,
-  so the page never sends job text to the AI.
-- Platform and angle keys live in three places that must match: `PLATFORMS` /
-  `ANGLES` in the page, the same lists in `worker/src/index.js`, and the AI
-  Builder prompt in `FLOW_SPEC.md` step 3.4. The style rules are also in the
-  page's Copilot prompt (`PROMPT_TEMPLATE`).
+- The prompt is editable per person: the page fills `PROMPT_TEMPLATE` with
+  the job and options, shows it under "See or edit the prompt", and sends
+  whatever is in that box as `prompt`. Edits are kept until "Reset to
+  standard prompt" or another job is picked, and aren't saved. The same box
+  is the Copilot fallback (Copy prompt).
+- `/api/caption` passes on a job reference, a platform, an angle, short
+  name/role/notes and `prompt` (max 15,000 characters, `MAX_PROMPT_CHARS` in
+  both the page and the worker; the page refuses longer ones rather than let
+  the end get cut off). The "Write caption" flow sends `prompt` to an AI
+  Builder prompt that's a thin wrapper with a few fixed rules
+  (`FLOW_SPEC.md` 3.2). The standard wording everyone starts from is
+  `PROMPT_TEMPLATE` / `PLATFORMS` / `ANGLES` in the page.
+- Platform and angle keys must match in `PLATFORMS` / `ANGLES` in the page
+  and the same lists in `worker/src/index.js`.
 - The AI returns two drafts separated by a line containing only `---`.
 - `sharepoint-version/` is a backup, kept "in case": a standalone HTML file
   with a job snapshot built in, for the SharePoint file preview (no AI, as

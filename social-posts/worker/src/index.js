@@ -26,7 +26,8 @@ const ROUTES = {
 const PLATFORMS = ['linkedin', 'instagram', 'facebook'];
 const ANGLES = ['straight', 'growth', 'culture', 'urgent'];
 const JOB_ID = /^BH-\d{1,10}$/;
-const MAX_BODY_BYTES = 5000;
+const MAX_PROMPT_CHARS = 15000;
+const MAX_BODY_BYTES = 20000;
 
 function corsHeaders() {
   return {
@@ -49,7 +50,8 @@ function shortText(value, max) {
 
 /* Only pass a caption request on if it names a real job reference and a
    known platform and angle, and rebuild the body so nothing else gets
-   through. */
+   through. `prompt` is the (possibly edited) prompt from the page's
+   "See or edit the prompt" box, kept to MAX_PROMPT_CHARS. */
 function captionBody(text) {
   let data;
   try { data = JSON.parse(text); } catch { return null; }
@@ -65,6 +67,7 @@ function captionBody(text) {
     name: shortText(data.name, 80),
     role: shortText(data.role, 80),
     notes: shortText(data.notes, 300),
+    prompt: String(data.prompt || '').trim().slice(0, MAX_PROMPT_CHARS),
   });
 }
 
