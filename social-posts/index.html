@@ -158,6 +158,22 @@
   .row-title{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-weight:600;font-size:14px;}
   .row-meta{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
   .empty{padding:24px 8px;color:var(--ink-soft);font-size:14px;text-align:center;}
+  .row-name{display:flex;gap:8px;align-items:flex-start;}
+  .tick{
+    flex-shrink:0;width:18px;height:18px;margin-top:1px;border:1.5px solid var(--line);border-radius:4px;background:var(--white);
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#fff;
+  }
+  .job-row.picked{background:var(--blue-soft);border-color:var(--blue);}
+  .job-row.picked .tick{background:var(--blue);border-color:var(--blue);}
+  .picked{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;counter-reset:pick;}
+  .picked li{
+    counter-increment:pick;display:flex;justify-content:space-between;gap:12px;align-items:center;
+    background:var(--steel);border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 12px;
+  }
+  .picked li > div{display:flex;flex-direction:column;}
+  .picked-name{font-weight:600;font-size:14px;}
+  .job-head .link-btn, .picked .link-btn{white-space:nowrap;flex-shrink:0;}
+  .picked-name::before{content:counter(pick) ". ";color:var(--ink-soft);}
 
   .job-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px;}
   .job-head h2{font-size:20px;line-height:1.3;}
@@ -231,8 +247,8 @@
 
       <div class="sidebar-block">
         <label>Post type</label>
-        <button class="sidebar-nav-btn active" type="button">Single job</button>
-        <button class="sidebar-nav-btn" type="button" disabled>Multiple jobs <span class="soon">Soon</span></button>
+        <button class="sidebar-nav-btn active" type="button" data-mode="single" aria-pressed="true">Single job</button>
+        <button class="sidebar-nav-btn" type="button" data-mode="multi" aria-pressed="false">Multiple jobs</button>
         <button class="sidebar-nav-btn" type="button" disabled>Top talent <span class="soon">Soon</span></button>
         <button class="sidebar-nav-btn" type="button" disabled>Client testimonial <span class="soon">Soon</span></button>
         <button class="sidebar-nav-btn" type="button" disabled>Blog <span class="soon">Soon</span></button>
@@ -257,8 +273,8 @@
   <main class="workspace">
     <div class="workspace-inner">
       <div class="intro">
-        <h1>Turn a live job into a social post.</h1>
-        <p>Pick a job, choose the platform and angle, and get two caption drafts to edit and post.</p>
+        <h1 id="introTitle">Turn a live job into a social post.</h1>
+        <p id="introText">Pick a job, choose the platform and angle, and get two caption drafts to edit and post.</p>
       </div>
 
       <div class="split">
@@ -277,12 +293,23 @@
         <!-- Detail + caption -->
         <section>
           <div class="card placeholder" id="noJob">
-            <h2>Pick a job to get started</h2>
-            <p>Its details will appear here, ready to turn into a caption.</p>
+            <h2 id="emptyTitle">Pick a job to get started</h2>
+            <p id="emptyText">Its details will appear here, ready to turn into a caption.</p>
           </div>
 
           <div id="jobPanel" hidden>
-            <div class="card job">
+            <div class="card job" id="pickedCard" hidden>
+              <div class="job-head">
+                <div>
+                  <h2 id="pickedTitle">Your jobs</h2>
+                  <div class="ref">In the order you ticked them. Tick or untick jobs in the list to change them.</div>
+                </div>
+                <button class="link-btn" type="button" id="clearPicked">Clear all</button>
+              </div>
+              <ol class="picked" id="picked"></ol>
+            </div>
+
+            <div class="card job" id="jobCard">
               <div class="job-head">
                 <div>
                   <h2 id="dTitle"></h2>
@@ -307,12 +334,17 @@
               <span class="field-label">Angle</span>
               <div class="chips" id="angles"></div>
 
+              <div id="themeField" hidden>
+                <label class="field-label" for="theme">Theme (optional)</label>
+                <input type="text" id="theme" maxlength="120" placeholder="e.g. New roles in Brisbane this week" style="margin-bottom:16px">
+              </div>
+
               <label class="field-label" for="notes">Anything else to mention (optional)</label>
               <input type="text" id="notes" maxlength="300" placeholder="e.g. immediate start, great team, I placed someone here last year" style="margin-bottom:16px">
 
               <details class="prompt-box" id="promptBox">
                 <summary>See or edit the prompt <span class="edited-pill" id="editedPill" hidden>Edited</span></summary>
-                <p class="tip">This is exactly what the AI is asked. Change anything you like, for example the tone, the length or what to leave out. Your changes are only used for your captions on this job, and aren't saved.</p>
+                <p class="tip">This is exactly what the AI is asked. Change anything you like, for example the tone, the length or what to leave out. Your changes are only used for this post, and aren't saved.</p>
                 <textarea class="prompt" id="prompt" spellcheck="false" aria-label="Prompt sent to the AI"></textarea>
                 <div class="btn-row">
                   <button class="btn secondary small" type="button" id="resetPrompt">Reset to standard prompt</button>
@@ -348,26 +380,55 @@
 const WORKER = 'https://fuse-social-posts.marketing-1b3.workers.dev';
 const JOBS_CACHE_MINUTES = 60;
 const MAX_PROMPT_CHARS = 15000;   // same limit as the worker
+const MAX_PICK = 10;              // most jobs in one "Multiple jobs" post
+const EXCERPT_CHARS = 600;        // how much of each ad goes into a multi-job prompt
 
-/* Keys must match the worker's lists (worker/src/index.js) and the
-   "Write caption" flow (FLOW_SPEC.md). The guide text is used in the
-   Copilot prompt below. */
+/* Keys must match the worker's lists (worker/src/index.js). Each mode has its
+   own wording for the same keys, so the worker doesn't need to change.
+   The guide text goes into the prompt. */
 const PLATFORMS = {
-  linkedin:  { label: 'LinkedIn',  guide: 'LinkedIn post. 80 to 150 words. Open with a strong first line that makes people stop scrolling. Short paragraphs. Finish with a clear call to action and the job link. Add 3 relevant hashtags on the last line.' },
-  instagram: { label: 'Instagram', guide: 'Instagram caption. 50 to 100 words. Punchy first line. Links are not clickable on Instagram, so tell people to apply through the link in our bio or to search the job reference on fuserecruitment.com. Add 4 to 6 relevant hashtags on the last line.' },
-  facebook:  { label: 'Facebook',  guide: 'Facebook post. 60 to 120 words. Friendly and conversational. Include the job link. Add 2 or 3 relevant hashtags at most.' },
+  single: {
+    linkedin:  { label: 'LinkedIn',  guide: 'LinkedIn post. 80 to 150 words. Open with a strong first line that makes people stop scrolling. Short paragraphs. Finish with a clear call to action and the job link. Add 3 relevant hashtags on the last line.' },
+    instagram: { label: 'Instagram', guide: 'Instagram caption. 50 to 100 words. Punchy first line. Links are not clickable on Instagram, so tell people to apply through the link in our bio or to search the job reference on fuserecruitment.com. Add 4 to 6 relevant hashtags on the last line.' },
+    facebook:  { label: 'Facebook',  guide: 'Facebook post. 60 to 120 words. Friendly and conversational. Include the job link. Add 2 or 3 relevant hashtags at most.' },
+  },
+  multi: {
+    linkedin:  { label: 'LinkedIn',  guide: 'LinkedIn post featuring all the jobs below. 100 to 200 words. Strong first line, a short intro, then one line per job (title, location, and pay if the ad gives it) with its link. Finish with a clear call to action. Add 3 relevant hashtags on the last line.' },
+    instagram: { label: 'Instagram', guide: 'Instagram caption featuring all the jobs below. 60 to 140 words. Punchy first line, then one short line per job (title and location). Links are not clickable on Instagram, so tell people to apply through the link in our bio or to search the job references on fuserecruitment.com. Add 4 to 6 relevant hashtags on the last line.' },
+    facebook:  { label: 'Facebook',  guide: 'Facebook post featuring all the jobs below. 80 to 180 words. Friendly intro, one line per job with its link, then a call to action. Add 2 or 3 relevant hashtags at most.' },
+  },
 };
 const ANGLES = {
-  straight: { label: 'Straight to the point', guide: 'Lead with the role, location and pay (if given). Keep it factual and easy to scan.' },
-  growth:   { label: 'Career growth',         guide: 'Lead with what this role does for the candidate\'s career: skills, progression and where it can take them.' },
-  culture:  { label: 'Team and culture',      guide: 'Lead with what it is like to work there: the team, the environment and the day-to-day.' },
-  urgent:   { label: 'Urgent start',          guide: 'Lead with the fact that the role needs someone soon. Create urgency without sounding desperate.' },
+  single: {
+    straight: { label: 'Straight to the point', guide: 'Lead with the role, location and pay (if given). Keep it factual and easy to scan.' },
+    growth:   { label: 'Career growth',         guide: 'Lead with what this role does for the candidate\'s career: skills, progression and where it can take them.' },
+    culture:  { label: 'Team and culture',      guide: 'Lead with what it is like to work there: the team, the environment and the day-to-day.' },
+    urgent:   { label: 'Urgent start',          guide: 'Lead with the fact that the role needs someone soon. Create urgency without sounding desperate.' },
+  },
+  multi: {
+    straight: { label: 'Quick list',    guide: 'A clear, scannable roundup: what the roles are, where they are and the pay where given.' },
+    growth:   { label: 'Career moves',  guide: 'Frame the roles as next steps in people\'s careers: what each one offers and where it can lead.' },
+    culture:  { label: 'Great teams',   guide: 'Lead with the kinds of teams and workplaces these roles are in, using what the ads say.' },
+    urgent:   { label: 'Start soon',    guide: 'These roles need people soon. Create urgency without sounding desperate.' },
+  },
 };
 
-/* The standard prompt. It's shown in "See or edit the prompt", and whatever
-   is in that box (edited or not) is what "Write my captions" sends to the AI.
-   The same text is used for Copy prompt (Copilot). Keep the OUTPUT section:
-   the page splits the AI's reply into drafts on the --- line. */
+/* The standard prompts. Whichever one fits the mode is shown in "See or edit
+   the prompt", and whatever is in that box (edited or not) is what "Write my
+   captions" sends to the AI and what Copy prompt copies. Keep the OUTPUT
+   section: the page splits the AI's reply into drafts on the --- line. */
+const STYLE_RULES = `FUSE STYLE RULES
+- Write like a real person: clear, plain-spoken, engaging and friendly. Speak to one person ("you").
+- Australian spelling. Sentence case. Short sentences.
+- Do not use emoji. Do not use em dashes; use a full stop or a comma instead.
+- Avoid corporate filler such as leverage, synergy, utilise, passionate, best-in-class, cutting-edge and game-changer.
+- Use digits for numbers ($90k, 3 roles, 6 weeks). Australian dollars without "AUD".
+- Only use facts from the job details above. Never invent pay, benefits, client names or numbers. Take pay from the job ad if it is there; otherwise leave it out.
+- Do not name the client company unless it appears in the job ad.
+
+OUTPUT
+Write 2 different versions. Put a line containing only --- between them. Output only the two posts: no headings, no labels, no notes before or after.`;
+
 const PROMPT_TEMPLATE = `You are helping a recruitment consultant at Fuse Recruitment write a social media post to promote one of their live jobs.
 
 WHAT TO WRITE
@@ -390,17 +451,36 @@ Full job ad:
 {{description}}
 """
 
-FUSE STYLE RULES
-- Write like a real person: clear, plain-spoken, engaging and friendly. Speak to one person ("you").
-- Australian spelling. Sentence case. Short sentences.
-- Do not use emoji. Do not use em dashes; use a full stop or a comma instead.
-- Avoid corporate filler such as leverage, synergy, utilise, passionate, best-in-class, cutting-edge and game-changer.
-- Use digits for numbers ($90k, 3 roles, 6 weeks). Australian dollars without "AUD".
-- Only use facts from the job details above. Never invent pay, benefits, client names or numbers. Take pay from the job ad if it is there; otherwise leave it out.
-- Do not name the client company unless it appears in the job ad.
+${STYLE_RULES}`;
 
-OUTPUT
-Write 2 different versions. Put a line containing only --- between them. Output only the two posts: no headings, no labels, no notes before or after.`;
+const MULTI_PROMPT_TEMPLATE = `You are helping a recruitment consultant at Fuse Recruitment write one social media post that promotes several of their live jobs together.
+
+WHAT TO WRITE
+{{platformGuide}}
+Angle: {{angleGuide}}
+{{theme}}
+WHO IS POSTING
+{{poster}}
+
+THE JOBS ({{count}})
+{{jobs}}
+{{notes}}
+${STYLE_RULES}`;
+
+const MODES = {
+  single: {
+    title: 'Turn a live job into a social post.',
+    text: 'Pick a job, choose the platform and angle, and get two caption drafts to edit and post.',
+    emptyTitle: 'Pick a job to get started',
+    emptyText: 'Its details will appear here, ready to turn into a caption.',
+  },
+  multi: {
+    title: 'Promote several jobs in one post.',
+    text: `Tick up to ${MAX_PICK} jobs in the list, choose the platform and angle, and get two roundup caption drafts.`,
+    emptyTitle: 'Tick the jobs to include',
+    emptyText: `Tick up to ${MAX_PICK} jobs in the list. They'll appear here, ready to turn into one post.`,
+  },
+};
 
 /* =====================================================================
    APP
@@ -413,11 +493,21 @@ const store = {
 const WORK_TYPES = { FULL_TIME: 'Full time', PART_TIME: 'Part time', CONTRACTOR: 'Contract/temp', TEMPORARY: 'Contract/temp', 'CONTRACT/TEMP': 'Contract/temp', INTERN: 'Graduate' };
 
 let JOBS = [];
-const state = { selected: null, platform: store.get('platform') || 'linkedin', angle: 'straight', busy: false, promptEdited: false };
+const state = {
+  mode: 'single',
+  selected: null,      // single mode: the job
+  picked: [],          // multi mode: job ids, in the order they were ticked
+  platform: store.get('platform') || 'linkedin',
+  angle: 'straight',
+  busy: false,
+  promptEdited: false,
+};
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fmtDate(iso) { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : ''; }
 function daysAgo(iso) { const d = new Date(iso); return isNaN(d) ? 999 : Math.floor((Date.now() - d) / 86400000); }
+function pickedJobs() { return state.picked.map(id => JOBS.find(j => j.id === id)).filter(Boolean); }
+function hasContent() { return state.mode === 'single' ? !!state.selected : pickedJobs().length > 0; }
 
 let toastTimer;
 function toast(msg) {
@@ -470,8 +560,11 @@ async function loadJobs(force) {
   }
   JOBS = (data.jobs || []).map(tidyJob).filter(j => j.id && j.title)
     .sort((a, b) => b.datePosted.localeCompare(a.datePosted));
+  // Drop picks for jobs that have since closed.
+  state.picked = state.picked.filter(id => JOBS.some(j => j.id === id));
   fillFilters();
   renderList();
+  refreshPanel();
 }
 
 function fillFilters() {
@@ -492,28 +585,38 @@ function filtered() {
 
 function renderList() {
   const list = filtered();
-  $('count').textContent = list.length === JOBS.length ? `${JOBS.length} live jobs, newest first` : `${list.length} of ${JOBS.length} jobs`;
+  const multi = state.mode === 'multi';
+  let count = list.length === JOBS.length ? `${JOBS.length} live jobs, newest first` : `${list.length} of ${JOBS.length} jobs`;
+  if (multi) count += ` · ${state.picked.length} of ${MAX_PICK} ticked`;
+  $('count').textContent = count;
   if (!JOBS.length) { $('jobs').innerHTML = '<li class="empty">No live jobs found.</li>'; return; }
   if (!list.length) { $('jobs').innerHTML = '<li class="empty">No jobs match. Try a different search.</li>'; return; }
-  $('jobs').innerHTML = list.map(j => `
-    <li><button type="button" class="job-row${state.selected && state.selected.id === j.id ? ' selected' : ''}" data-id="${esc(j.id)}">
-      <div class="row-title"><span>${esc(j.title)}</span>${daysAgo(j.datePosted) <= 3 ? '<span class="pill new">New</span>' : ''}</div>
+  $('jobs').innerHTML = list.map(j => {
+    const on = multi ? state.picked.includes(j.id) : (state.selected && state.selected.id === j.id);
+    const cls = 'job-row' + (on ? (multi ? ' picked' : ' selected') : '');
+    const tick = multi ? `<span class="tick" aria-hidden="true">${on ? '&#10003;' : ''}</span>` : '';
+    const pressed = multi ? ` aria-pressed="${on}"` : '';
+    return `
+    <li><button type="button" class="${cls}" data-id="${esc(j.id)}"${pressed}>
+      <div class="row-title"><span class="row-name">${tick}<span>${esc(j.title)}</span></span>${daysAgo(j.datePosted) <= 3 ? '<span class="pill new">New</span>' : ''}</div>
       <div class="row-meta">${esc(j.location)}${j.workType ? ' &middot; ' + esc(j.workType) : ''}${j.salary ? ' &middot; ' + esc(j.salary) : ''}</div>
       <div class="row-meta">Posted ${esc(fmtDate(j.datePosted))} &middot; ${esc(j.id)}</div>
-    </button></li>`).join('');
+    </button></li>`;
+  }).join('');
 }
 
 ['q', 'fState', 'fType'].forEach(id => $(id).addEventListener('input', renderList));
 $('refreshJobs').addEventListener('click', () => loadJobs(true));
 $('jobs').addEventListener('click', (e) => {
   const b = e.target.closest('.job-row'); if (!b) return;
-  const j = JOBS.find(x => x.id === b.dataset.id); if (j) selectJob(j);
+  const j = JOBS.find(x => x.id === b.dataset.id); if (!j) return;
+  if (state.mode === 'multi') togglePick(j.id); else selectJob(j);
 });
 
+/* ---------- Single job ---------- */
 function selectJob(j) {
   state.selected = j;
   document.querySelectorAll('.job-row').forEach(b => b.classList.toggle('selected', b.dataset.id === j.id));
-  $('noJob').hidden = true; $('jobPanel').hidden = false;
   $('dTitle').textContent = j.title;
   $('dRef').textContent = 'Job reference ' + j.id;
   $('dLink').href = j.url;
@@ -521,16 +624,89 @@ function selectJob(j) {
     .filter(Boolean).map(f => `<span class="pill">${esc(f)}</span>`).join('');
   $('dSummary').textContent = j.summary;
   $('dDesc').textContent = j.description || 'The full ad is on the website.';
-  $('drafts').innerHTML = ''; $('genStatus').textContent = ''; $('genStatus').className = 'status';
+  clearDrafts();
   setEdited(false);
-  updatePrompt();
+  refreshPanel();
   if (window.innerWidth <= 1100) $('jobPanel').scrollIntoView({ behavior: 'smooth' });
 }
 
+/* ---------- Multiple jobs ---------- */
+function togglePick(id) {
+  const i = state.picked.indexOf(id);
+  if (i >= 0) state.picked.splice(i, 1);
+  else if (state.picked.length >= MAX_PICK) { toast(`You can include up to ${MAX_PICK} jobs in one post`); return; }
+  else state.picked.push(id);
+  picksChanged();
+}
+
+function picksChanged() {
+  renderList();
+  clearDrafts();
+  if (state.promptEdited && state.picked.length) toast('Your edited prompt hasn\'t changed. Reset it to include your latest picks.');
+  refreshPanel();
+}
+
+function renderPicked() {
+  const jobs = pickedJobs();
+  $('pickedTitle').textContent = `Your jobs (${jobs.length})`;
+  $('picked').innerHTML = jobs.map(j => `
+    <li>
+      <div><div class="picked-name">${esc(j.title)}</div><div class="row-meta">${esc(j.location)}${j.workType ? ' &middot; ' + esc(j.workType) : ''} &middot; ${esc(j.id)}</div></div>
+      <button type="button" class="link-btn" data-remove="${esc(j.id)}" aria-label="Remove ${esc(j.title)}">Remove</button>
+    </li>`).join('');
+}
+
+$('picked').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-remove]'); if (!b) return;
+  state.picked = state.picked.filter(id => id !== b.dataset.remove);
+  picksChanged();
+});
+$('clearPicked').addEventListener('click', () => { state.picked = []; picksChanged(); });
+
+/* ---------- Mode ---------- */
+function setMode(mode) {
+  if (mode === state.mode) return;
+  state.mode = mode;
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  $('introTitle').textContent = MODES[mode].title;
+  $('introText').textContent = MODES[mode].text;
+  $('emptyTitle').textContent = MODES[mode].emptyTitle;
+  $('emptyText').textContent = MODES[mode].emptyText;
+  $('themeField').hidden = mode !== 'multi';
+  renderChips();
+  clearDrafts();
+  setEdited(false);
+  renderList();
+  refreshPanel();
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+/* Shows the right cards for the mode and refreshes the prompt. */
+function refreshPanel() {
+  const multi = state.mode === 'multi';
+  const has = hasContent();
+  $('noJob').hidden = has;
+  $('jobPanel').hidden = !has;
+  $('jobCard').hidden = multi;
+  $('pickedCard').hidden = !multi;
+  if (multi) renderPicked();
+  updatePrompt();
+}
+
 /* ---------- Options ---------- */
-function renderChips(id, options, key) {
-  $(id).innerHTML = Object.entries(options).map(([k, v]) =>
-    `<button type="button" class="chip" data-k="${k}" aria-pressed="${state[key] === k}">${esc(v.label)}</button>`).join('');
+function renderChips() {
+  const draw = (id, options, key) => {
+    $(id).innerHTML = Object.entries(options).map(([k, v]) =>
+      `<button type="button" class="chip" data-k="${k}" aria-pressed="${state[key] === k}">${esc(v.label)}</button>`).join('');
+  };
+  draw('platforms', PLATFORMS[state.mode], 'platform');
+  draw('angles', ANGLES[state.mode], 'angle');
+}
+[['platforms', 'platform'], ['angles', 'angle']].forEach(([id, key]) => {
   $(id).addEventListener('click', (e) => {
     const c = e.target.closest('.chip'); if (!c) return;
     state[key] = c.dataset.k;
@@ -538,38 +714,75 @@ function renderChips(id, options, key) {
     $(id).querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === state[key]));
     updatePrompt();
   });
-}
-renderChips('platforms', PLATFORMS, 'platform');
-renderChips('angles', ANGLES, 'angle');
+});
+renderChips();
 
 /* Name: what they last typed here, or else the first name from the hub sign-in. */
 let hubName = '';
 try { hubName = (localStorage.getItem('fuseHub.name') || '').trim(); } catch (e) {}
 $('name').value = store.get('name') || hubName; $('role').value = store.get('role');
 ['name', 'role'].forEach(id => $(id).addEventListener('input', () => { store.set(id, $(id).value); updatePrompt(); }));
-$('notes').addEventListener('input', updatePrompt);
+['notes', 'theme'].forEach(id => $(id).addEventListener('input', updatePrompt));
 
 function options() {
-  return { platform: state.platform, angle: state.angle, name: $('name').value.trim(), role: $('role').value.trim(), notes: $('notes').value.trim() };
+  return {
+    platform: state.platform, angle: state.angle,
+    name: $('name').value.trim(), role: $('role').value.trim(),
+    notes: $('notes').value.trim(), theme: $('theme').value.trim(),
+  };
 }
 
-function buildPrompt(j, o) {
-  const poster = o.name
+function posterLine(o) {
+  return o.name
     ? `${o.name}${o.role ? ', ' + o.role : ''} at Fuse Recruitment. Write it in first person as ${o.name.split(' ')[0]}, and invite people to message them directly.`
     : 'The Fuse Recruitment company page. Write it as "we".';
-  const vals = {
-    platformGuide: PLATFORMS[o.platform].guide, angleGuide: ANGLES[o.angle].guide, poster,
-    title: j.title, location: j.location || 'Not given', workType: j.workType || 'Not given',
-    ref: j.id, url: j.url, summary: j.summary, notes: o.notes ? `Also mention: ${o.notes}\n` : '',
-    description: j.description || '',
-  };
-  return PROMPT_TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '');
 }
+
+/* The start of the ad, cut at a word, for multi-job prompts. */
+function excerpt(text) {
+  const t = String(text || '').trim();
+  if (t.length <= EXCERPT_CHARS) return t;
+  return t.slice(0, EXCERPT_CHARS).replace(/\s+\S*$/, '') + ' ...';
+}
+
+function buildPrompt(o) {
+  const platformGuide = PLATFORMS[state.mode][o.platform].guide;
+  const angleGuide = ANGLES[state.mode][o.angle].guide;
+  const notes = o.notes ? `Also mention: ${o.notes}\n` : '';
+  let template, vals;
+  if (state.mode === 'single') {
+    const j = state.selected;
+    template = PROMPT_TEMPLATE;
+    vals = {
+      platformGuide, angleGuide, poster: posterLine(o),
+      title: j.title, location: j.location || 'Not given', workType: j.workType || 'Not given',
+      ref: j.id, url: j.url, summary: j.summary, notes, description: j.description || '',
+    };
+  } else {
+    const jobs = pickedJobs();
+    template = MULTI_PROMPT_TEMPLATE;
+    vals = {
+      platformGuide, angleGuide, poster: posterLine(o), notes, count: jobs.length,
+      theme: o.theme ? `Theme of the post: ${o.theme}\n` : '',
+      jobs: jobs.map((j, i) => [
+        `${i + 1}. ${j.title}`,
+        `Location: ${j.location || 'Not given'}`,
+        `Work type: ${j.workType || 'Not given'}`,
+        `Job reference: ${j.id}`,
+        `Link to apply: ${j.url}`,
+        `Summary: ${j.summary}`,
+        `From the ad: ${excerpt(j.description)}`,
+      ].join('\n')).join('\n\n') + '\n',
+    };
+  }
+  return template.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '');
+}
+
 /* The prompt box follows the options until someone types in it. After that
    their edits are kept (even if they change the platform or angle) until
-   they click "Reset to standard prompt" or pick another job. */
+   they click "Reset to standard prompt", pick another job or switch mode. */
 function updatePrompt() {
-  if (state.selected && !state.promptEdited) $('prompt').value = buildPrompt(state.selected, options());
+  if (hasContent() && !state.promptEdited) $('prompt').value = buildPrompt(options());
 }
 function setEdited(on) {
   state.promptEdited = on;
@@ -579,13 +792,21 @@ $('prompt').addEventListener('input', () => setEdited(true));
 $('resetPrompt').addEventListener('click', () => { setEdited(false); updatePrompt(); toast('Prompt reset'); });
 
 /* ---------- AI captions ---------- */
+function clearDrafts() {
+  $('drafts').innerHTML = '';
+  $('genStatus').textContent = ''; $('genStatus').className = 'status';
+  $('generate').textContent = 'Write my captions';
+}
+
 function splitDrafts(text) {
   const parts = String(text || '').split(/\n\s*-{3,}\s*\n/).map(s => s.trim()).filter(Boolean);
   return parts.length ? parts.slice(0, 3) : [String(text || '').trim()];
 }
 
 $('generate').addEventListener('click', async () => {
-  const j = state.selected; if (!j || state.busy) return;
+  if (!hasContent() || state.busy) return;
+  // The worker needs one job reference; for a multi-job post it's the first one.
+  const first = state.mode === 'single' ? state.selected : pickedJobs()[0];
   const o = options();
   state.busy = true; $('generate').disabled = true;
   $('genStatus').className = 'status working'; $('genStatus').textContent = 'Writing your captions. This takes about 15 seconds.';
@@ -595,9 +816,9 @@ $('generate').addEventListener('click', async () => {
     const prompt = $('prompt').value.trim();
     if (prompt.length > MAX_PROMPT_CHARS) {
       $('promptBox').open = true;
-      throw new Error(`the prompt is ${prompt.length.toLocaleString()} characters, and the limit is ${MAX_PROMPT_CHARS.toLocaleString()}. Shorten it, for example by cutting the full job ad down to the key points`);
+      throw new Error(`the prompt is ${prompt.length.toLocaleString()} characters, and the limit is ${MAX_PROMPT_CHARS.toLocaleString()}. Shorten it, for example by cutting the job details down to the key points`);
     }
-    const data = await post('/api/caption', { jobId: j.id, platform: o.platform, angle: o.angle, name: o.name, role: o.role, notes: o.notes, prompt });
+    const data = await post('/api/caption', { jobId: first.id, platform: o.platform, angle: o.angle, name: o.name, role: o.role, notes: o.notes, prompt });
     const drafts = splitDrafts(data.reply);
     if (!drafts[0]) throw new Error('The AI sent back an empty reply');
     $('drafts').innerHTML = drafts.map((d, i) => `
@@ -605,7 +826,7 @@ $('generate').addEventListener('click', async () => {
         <div class="draft-top"><span class="draft-label">Draft ${i + 1}</span><button type="button" class="btn secondary small" data-copy="${i}">Copy</button></div>
         <textarea id="draft${i}" aria-label="Draft ${i + 1}">${esc(d)}</textarea>
       </div>`).join('') +
-      '<p class="tip">Edit the draft so it sounds like you, and check every fact against the job ad before you post.</p>';
+      '<p class="tip">Edit the draft so it sounds like you, and check every fact against the job ads before you post.</p>';
     $('genStatus').className = 'status'; $('genStatus').textContent = '';
     $('generate').textContent = 'Write new versions';
   } catch (err) {
