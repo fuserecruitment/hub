@@ -12,10 +12,14 @@
                    feed on fuserecruitment.com (no flow or secret needed).
                    Kept for an hour, so the website is read at most about
                    once an hour, however many people use the tool.
+     /api/talent   Top talent candidates from the planner's Candidate Pool
+                   list, without names or contact details
+                   -> POWER_AUTOMATE_TALENT_URL  (../FLOW_SPEC.md, flow 4)
 
    Set the flow URLs as secrets (never commit them):
      wrangler secret put POWER_AUTOMATE_JOBS_URL
      wrangler secret put POWER_AUTOMATE_CAPTION_URL
+     wrangler secret put POWER_AUTOMATE_TALENT_URL
 
    See ./DEPLOY.md for the full setup. */
 
@@ -24,7 +28,14 @@ const ALLOWED_ORIGIN = 'https://fuserecruitment.github.io';
 const ROUTES = {
   '/api/jobs': 'POWER_AUTOMATE_JOBS_URL',
   '/api/caption': 'POWER_AUTOMATE_CAPTION_URL',
+  '/api/talent': 'POWER_AUTOMATE_TALENT_URL',
 };
+
+/* Top talent: the only fields passed on to the page, whatever the flow
+   sends. Names, emails, phone numbers and employers are never in this list,
+   so they can't reach the browser even if the flow sends them by mistake. */
+const TALENT_FIELDS = ['candidateId', 'currentTitle', 'state', 'industry', 'skills', 'bullets', 'blurb', 'poolStatus', 'promptDate'];
+const TALENT_TEXT_CHARS = 4000;
 
 /* Must match the platform and angle keys in ../index.html. */
 const PLATFORMS = ['linkedin', 'instagram', 'facebook'];
@@ -166,6 +177,24 @@ async function blogsResponse() {
   return new Response(body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
 }
 
+/* Keeps only TALENT_FIELDS from each candidate the flow sends. */
+function talentBody(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { return null; }
+  const list = Array.isArray(data) ? data : (data && Array.isArray(data.candidates) ? data.candidates : null);
+  if (!list) return null;
+  const candidates = list.map(c => {
+    const out = {};
+    for (const k of TALENT_FIELDS) {
+      const v = c && c[k];
+      if (v === null || v === undefined || v === '') continue;
+      out[k] = Array.isArray(v) ? v.map(x => String(x).slice(0, 300)).slice(0, 20) : String(v).slice(0, TALENT_TEXT_CHARS);
+    }
+    return out;
+  }).filter(c => c.candidateId && c.currentTitle);
+  return JSON.stringify({ candidates });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -218,8 +247,12 @@ export default {
 
     // Pass the flow's response straight through: /api/jobs returns
     // { "jobs": [...] } and /api/caption returns { "reply": "..." }
-    // per ../FLOW_SPEC.md.
-    const data = await flowResponse.text();
+    // per ../FLOW_SPEC.md. /api/talent is filtered to TALENT_FIELDS first.
+    let data = await flowResponse.text();
+    if (url.pathname === '/api/talent') {
+      data = talentBody(data);
+      if (!data) return json({ error: 'The top talent flow sent something unexpected' }, 502);
+    }
     return new Response(data, {
       status: 200,
       headers: { 'Content-Type': 'application/json', ...corsHeaders() },

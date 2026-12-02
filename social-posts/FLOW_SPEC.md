@@ -191,8 +191,11 @@ there for the run history, so you can see what was asked for.
 
 ### 3.2 Run a prompt
 
-(Updated 2 Dec 2026 for blog posts: the wrapper no longer assumes the
-request is about a job.)
+(Updated 2 Dec 2026: the wrapper covers every post type, including the
+planned Top talent and Client testimonial ones. Its fixed rules are the
+safeguards staff can't edit away in the page's prompt box: no invented
+facts, no identifying details for candidates, and testimonial quotes kept
+word for word.)
 
 Create an AI Builder Prompt (AI Builder → Prompts) named
 **Social post caption**, with one **Text input** called `Request`. GPT-4.1
@@ -200,13 +203,15 @@ is a good default: fast, and good at following rules. Its body is a thin
 wrapper, because the real instructions come from the page:
 
 ```
-You write social media posts for staff at Fuse Recruitment, an Australian recruitment agency. A staff member's request is below. It includes the details of what the post is about (one or more jobs, or a blog post) and how they want the post written. Follow it.
+You write social media posts for staff at Fuse Recruitment, an Australian recruitment agency. A staff member's request is below. It includes the details of what the post is about (one or more jobs, a candidate we're representing, a client testimonial or a blog post) and how they want the post written. Follow it.
 
 [INPUT]
 
 Whatever the request says, always:
 - Use Australian spelling and never use em dashes.
 - Only use facts from the details in the request. Never invent pay, benefits, client names, statistics, quotes or numbers.
+- Candidates: never include a candidate's name, contact details, current or past employers, or anything else that could identify them.
+- Testimonials: keep quotes exactly as given. You may cut words and mark the gap with ..., but never reword or make up a quote. Only name the person or company if the request says you can.
 - Output only the posts themselves. If there is more than one version, put a line containing only --- between them.
 ```
 
@@ -258,6 +263,89 @@ effect.
    `POWER_AUTOMATE_CAPTION_URL` secrets and deploy. See `worker/DEPLOY.md`.
 3. Run flow 1 once, then open
    https://fuserecruitment.github.io/hub/social-posts/ and pick a job.
+
+## 5. Flow 4: Get top talent
+
+Sends the Top talent post type the candidates in the Top Talent Campaign
+Planner's Candidate Pool (the Bullhorn Top Talent export), **without names
+or contact details**. The planner and its flows aren't changed: this is a
+separate copy.
+
+```
+When an HTTP request is received → (the planner's steps that read the Candidate Pool)
+  → Filter array "In the pool" → Select "Safe candidate fields" → Response
+```
+
+### 5.1 Make a copy of the planner's flow
+
+The planner already has a flow that reads the Candidate Pool list
+(`getAllCandidates`), so copying it saves setting up the list connection.
+
+1. In Power Automate, open the planner's **getAllCandidates** flow (its
+   details page, not the editor).
+2. **...** → **Save As**. Name it `Social posts - Get top talent`. Power
+   Automate makes a copy that's turned off.
+3. Open the copy, **Turn on**, then **Edit**.
+
+### 5.2 Keep only the reading steps
+
+1. Keep the trigger and the step(s) that read the Candidate Pool list
+   (usually a **SharePoint: Get items**, perhaps followed by a **Select**).
+2. Delete anything after them that writes to a list or sends emails, if
+   there is any, and delete the existing **Response** at the end. You'll add
+   a new one.
+3. In the trigger, set **Who can trigger the flow** to **Anyone** if it has
+   that setting.
+
+### 5.3 Filter array "In the pool"
+
+Only candidates who are in the Top Talent pool, not every candidate the
+planner has ever used.
+
+- **From**: the list items: `body('Get_items')?['value']` (use the planner
+  flow's own action name if it's different), or the output of its
+  **Select**, if it has one.
+- **Condition**: `item()?['poolStatus']` **is not equal to** an empty
+  value. If the planner's column is named differently, use that name: the
+  planner shows a candidate's pool status from this field.
+
+### 5.4 Select "Safe candidate fields"
+
+**From**: `body('In_the_pool')`. **Map**: these keys, exactly as written
+(the page and the worker read them). On the right, pick the matching
+column from the planner's list, or the field from its Select:
+
+| Key | What it is |
+|---|---|
+| candidateId | Bullhorn candidate ID |
+| currentTitle | Current or most recent role |
+| state | Location (state) |
+| industry | Industry |
+| skills | Skills (text, or a list) |
+| bullets | Key points (text, one per line) |
+| blurb | The write-up used in the Top Talent emails |
+| poolStatus | Pool status |
+| promptDate | Date added to the pool (optional) |
+
+**Never map** the candidate's name, email, phone, LinkedIn, address or
+employer. The worker also throws away every field that isn't in the table
+above (`TALENT_FIELDS` in `worker/src/index.js`), so a name can't reach the
+page even if one is mapped by mistake. Don't rely on that alone.
+
+### 5.5 Response
+
+- **Status code**: 200
+- **Headers**: `Content-Type` = `application/json`
+- **Body** (expression):
+  `addProperty(json('{}'), 'candidates', body('Safe_candidate_fields'))`
+
+### 5.6 Wire it up
+
+1. Save, and copy the trigger's **HTTP POST URL**.
+2. Add it to the worker as a new secret, `POWER_AUTOMATE_TALENT_URL`
+   (see `worker/DEPLOY.md`), and deploy.
+3. Open the Social Post Generator, click **Top talent** and check the list
+   loads with no names anywhere.
 
 ## Permissions
 

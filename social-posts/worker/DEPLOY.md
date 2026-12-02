@@ -10,6 +10,7 @@ as a secret so it never has to be committed to this public repo.
 | `/api/jobs` | Loading the live jobs | `POWER_AUTOMATE_JOBS_URL` | Flow 2 in `../FLOW_SPEC.md` |
 | `/api/caption` | "Write my captions" | `POWER_AUTOMATE_CAPTION_URL` | Flow 3 in `../FLOW_SPEC.md` |
 | `/api/blogs` | Loading recent blog posts | None | None: the worker reads the public blog feed on fuserecruitment.com itself, and keeps it for an hour |
+| `/api/talent` | Loading the Top Talent pool | `POWER_AUTOMATE_TALENT_URL` | Flow 4 (section 5) in `../FLOW_SPEC.md` |
 
 Build the flows first (`../FLOW_SPEC.md`), so you have their URLs to paste in.
 
@@ -17,7 +18,7 @@ Build the flows first (`../FLOW_SPEC.md`), so you have their URLs to paste in.
 
 1. Go to [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Workers** → name it `fuse-social-posts` → **Deploy** (the default "Hello World" is fine, you'll replace it next).
 2. Open the new Worker → **Edit code** → replace the whole file with the contents of `src/index.js` in this folder → **Deploy**.
-3. Back on the Worker's page → **Settings** → **Variables and Secrets** → **Add** → name `POWER_AUTOMATE_JOBS_URL`, type **Secret**, paste the "Get jobs" flow's HTTP-trigger URL as the value → **Deploy**. Do the same for `POWER_AUTOMATE_CAPTION_URL` with the "Write caption" flow's URL.
+3. Back on the Worker's page → **Settings** → **Variables and Secrets** → **Add** → name `POWER_AUTOMATE_JOBS_URL`, type **Secret**, paste the "Get jobs" flow's HTTP-trigger URL as the value → **Deploy**. Do the same for `POWER_AUTOMATE_CAPTION_URL` with the "Write caption" flow's URL, and `POWER_AUTOMATE_TALENT_URL` with the "Get top talent" flow's URL.
 4. The Worker's URL is shown at the top of its page. It should be
    `https://fuse-social-posts.marketing-1b3.workers.dev`, which is what
    `WORKER` in `../index.html` already points at. If it's different, update
@@ -31,6 +32,7 @@ From this `worker/` folder:
 wrangler login
 wrangler secret put POWER_AUTOMATE_JOBS_URL
 wrangler secret put POWER_AUTOMATE_CAPTION_URL
+wrangler secret put POWER_AUTOMATE_TALENT_URL
 wrangler deploy
 ```
 
@@ -42,6 +44,10 @@ wrangler deploy
 ## What the worker lets through
 
 - `/api/jobs`: nothing from the page. It always sends the flow an empty `{}`.
+- `/api/talent`: nothing from the page. From the flow's reply it keeps only
+  `TALENT_FIELDS` (candidate ID, title, state, industry, skills, key points,
+  blurb, pool status, date added) for each candidate, so names and contact
+  details never reach the browser.
 - `/api/blogs`: nothing from the page. It reads 4 pages of the public blog
   feed (20 posts) and keeps the result for an hour.
 - `/api/caption`: only a job reference (`BH-` and digits, optional: blog

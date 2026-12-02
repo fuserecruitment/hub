@@ -72,7 +72,7 @@ Match `automation-finder/index.html`, the reference tool page.
 | `journeys/` | One page: candidate and sales contact journeys as flowcharts (steps, hand-offs, recommendations, active automations by stage with "Might need update" flags) | Same worker and flow as Automation Finder, request body includes `"mode": "register"` |
 | `present-feedback/` | Static report on the Present survey (Sept 2026) | None (static) |
 | `candidate-emails/` | Static audit of the Active and Passive candidate email workflows (Oct 2026): click rates, proposed per-stage flows, content to create | None (static, data baked into the page) |
-| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post) or a recent blog post, get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). See `social-posts/FLOW_SPEC.md` |
+| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post) a recent blog post or a Top Talent candidate, get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). Top talent: "Get top talent" flow (a copy of the planner's getAllCandidates flow) → planner's Candidate Pool list, via `/api/talent`. See `social-posts/FLOW_SPEC.md` |
 | `shared/` | Code used by more than one tool (no page of its own) | None |
 
 ### Social Post Generator (`social-posts/`)
@@ -123,8 +123,23 @@ Match `automation-finder/index.html`, the reference tool page.
   with the job prompts, with `BLOG_FACTS` in place of `JOB_FACTS`.
   `/api/caption` is sent with no `jobId` for blogs; the worker accepts that
   as long as there's a prompt.
-- Other post types (top talent, testimonials) show as "Soon" in the
-  sidebar. Images come later, once the post templates are
+- **Top talent** post type (`data-type="talent"`): pick one candidate from
+  the Top Talent Campaign Planner's Candidate Pool (Bullhorn Top Talent
+  export). Source: the "Get top talent" flow (FLOW_SPEC.md section 5), a
+  copy of the planner's `getAllCandidates` flow that sends only pool members
+  and only safe fields; the planner itself is never edited from here. The
+  worker's `/api/talent` keeps only `TALENT_FIELDS` (candidateId,
+  currentTitle, state, industry, skills, bullets, blurb, poolStatus,
+  promptDate), so names and contact details can't reach the page even if
+  the flow sends them. Never add a name, contact or employer field there.
+  Prompt: `TALENT_PROMPT_TEMPLATE` (wording in `PLATFORMS.talent` /
+  `ANGLES.talent`) with `TALENT_FACTS` (keep the candidate anonymous). The
+  AI Builder wrapper also forbids identifying candidates. Posts invite
+  employers to quote the candidate ID.
+- Client testimonials show as "Soon" in the sidebar. SEEK reviews can't be
+  collected automatically (SEEK terms, sections 7 and 9) or reused without
+  SEEK's permission; the plan is a SharePoint "Testimonials" list of
+  testimonials Fuse is cleared to use. Images come later, once the post templates are
   designed; photos will come from a SharePoint folder.
 
 ### Automation checks (`shared/automation-checks.js`)
