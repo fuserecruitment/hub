@@ -197,6 +197,9 @@
   .check-row{display:flex;align-items:flex-start;gap:8px;font-size:14px;cursor:pointer;}
   .check-row input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue);flex-shrink:0;}
   #testiForm textarea{margin-bottom:0;}
+  .field-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;}
+  .small-link{font-size:13px;font-weight:600;color:var(--blue);text-decoration:none;white-space:nowrap;}
+  .small-link:hover{text-decoration:underline;}
   #testiForm select{margin-bottom:4px;}
   .quote{margin:0 0 8px;padding:12px 16px;border-left:4px solid var(--blue);background:var(--steel);border-radius:0 var(--radius-sm) var(--radius-sm) 0;white-space:pre-line;font-size:15px;}
   .quote-by{font-weight:600;margin:0 0 4px;}
@@ -284,7 +287,10 @@
         <section class="card list-card" aria-label="List">
           <div class="card-label" id="listLabel">Live jobs</div>
           <div id="testiForm" hidden>
-            <label class="field-label" for="tqText">Testimonial</label>
+            <div class="field-head">
+              <label class="field-label" for="tqText">Testimonial</label>
+              <a class="small-link" href="https://au.seek.com/recruiters/agencies/fuse-recruitment" target="_blank" rel="noopener">Find reviews on SEEK &nearr;</a>
+            </div>
             <textarea id="tqText" rows="7" maxlength="3000" placeholder="Paste the testimonial exactly as it was written"></textarea>
             <span class="field-label" style="margin-top:14px">Who gave it</span>
             <div class="chips" id="tqWho">

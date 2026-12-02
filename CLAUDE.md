@@ -167,7 +167,10 @@ Match `automation-finder/index.html`, the reference tool page.
   (role)" and the name and company never go into the prompt. Prompt:
   `TESTI_PROMPT_TEMPLATE` (`PLATFORMS.testi` / `ANGLES.testi`) with
   `TESTI_FACTS`: quote word for word, may shorten with ..., never reword.
-  The same details will feed the testimonial graphic template later. SEEK
+  The same details will feed the testimonial graphic template later. A
+  "Find reviews on SEEK" link opens Fuse's SEEK reviews page
+  (au.seek.com/recruiters/agencies/fuse-recruitment) in a new tab for people
+  to copy from by hand; the page never reads SEEK itself. SEEK
   reviews can't be collected automatically (SEEK terms, sections 7 and 9);
   reusing them should be cleared with SEEK.
 - **Post buttons** on each draft ("Post on LinkedIn" / "Post on Facebook" /
