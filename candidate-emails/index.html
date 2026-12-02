@@ -551,8 +551,6 @@ table.board td small { display: block; color: var(--ink-muted); }
     <li><a href="#s-stages">Each stage's emails</a></li>
     <li id="side-stages"></li>
     <li><a href="#s-change">What changes</a></li>
-    <li><a href="#s-decide">Decisions</a></li>
-    <li><a href="#s-build">What we'll build</a></li>
     <li class="grp"><a href="#s-detail">Detail and evidence</a></li>
     <li><a class="sub" href="#s-trans">Transactional emails</a></li>
     <li><a class="sub" href="#s-entry">How candidates enter</a></li>
@@ -605,43 +603,7 @@ table.board td small { display: block; color: var(--ink-muted); }
     </tbody></table></div>
   </section>
 
-  <section id="s-decide" aria-labelledby="decide">
-    <div class="head"><p class="eyebrow">Decisions</p><h2 id="decide">Agreed so far, and still to decide</h2></div>
-    <div class="two">
-      <div class="panel ok"><h3 class="ph">Agreed</h3><ol class="plain">
-        <li><b>Passive tiers by email activity:</b> Highly engaged (a click in the last 30 days), Engaged (last click 31 to 90 days ago), Low engagement (no clicks in 90 days, but an open or click in 12 months), Dormant (nothing in 12 months).</li>
-        <li><b>Applied doesn't run for every application:</b> people can re-enter 90 days after their last time through.</li>
-        <li><b>New & registered and Applied stay separate.</b> New & registered starts with a wait and branch, so anyone still in the Welcome workflow waits before getting content.</li>
-        <li><b>No welcome for candidates added by a recruiter,</b> because they may not have applied for anything.</li>
-        <li><b>New candidates start as New Lead,</b> so an automation sets them to Active, as Welcome does for applicants today.</li>
-      </ol></div>
-      <div class="panel q"><h3 class="ph">Still to decide or check</h3><ol class="plain">
-        <li>Can Bullhorn's submission and placement statuses (Interview Scheduled, Offer, Placed) start the stage flows directly?</li>
-        <li>Which single automation moves people to Passive, and which moves them back? Was pausing 'Passive to Active when they apply' in June intentional?</li>
-        <li>Can the list builder filter on last email click and last open dates, so each Passive tier is its own list?</li>
-        <li>What does the Active list's date rule do? It couldn't be read from the data.</li>
-        <li>Keep job picks in stage emails? They earn a third of Active clicks.</li>
-        <li>Keep the Prime Super emails? They get the fewest clicks. Are they contractual?</li>
-        <li>Who owns the screener, shortlist and rejection emails, so they can be lined up with the new flows?</li>
-      </ol></div>
-    </div>
-  </section>
 
-  <section id="s-build" aria-labelledby="build">
-    <div class="head"><p class="eyebrow">What we'll build</p><h2 id="build">The automations</h2><p class="jnote">Names follow <b>CAND | stage code | name | version</b>, for example <b>CAND | 2-APP | Applied | v1</b>, so they sort in journey order.</p></div>
-    <div class="tablewrap"><table class="bld"><thead><tr><th>Automation</th><th>Record type</th><th>Starts when</th><th>Replaces</th></tr></thead><tbody>
-      <tr><td>CAND | 1-REG | New & registered</td><td>Candidate</td><td>Status set to Active; waits if they're still in Welcome</td><td>Active Candidate FY25 (80666)</td></tr>
-      <tr><td>CAND | 2-APP | Applied</td><td>Submission</td><td>Submission is New Lead or Client Submission; re-entry after 90 days</td><td>Part of 80666</td></tr>
-      <tr><td>CAND | 3-INT | Interview</td><td>Submission</td><td>Interview Scheduled</td><td>Part of 80666</td></tr>
-      <tr><td>CAND | 4-OFF | Offer</td><td>Submission</td><td>Offer Extended</td><td>Part of 80666</td></tr>
-      <tr><td>CAND | 5-PLC-OH | Placed on-hire</td><td>Placement</td><td>On-hire placement created, timed from the start date</td><td>On-hire Placements FY25 (92321)</td></tr>
-      <tr><td>CAND | 5-PLC-PM | Placed permanent</td><td>Placement</td><td>Permanent placement created, timed from the start date</td><td>Permanent Placements FY25 (91646)</td></tr>
-      <tr><td>CAND | 5-PLC-END | On-hire ending</td><td>Placement</td><td>Contract end date is 2 weeks away</td><td>New</td></tr>
-      <tr><td>CAND | 6-PAS-1 to 4 | Passive tiers</td><td>Candidate</td><td>Status Passive, in that tier's click and open range</td><td>NEW Passive 2026 (105822)</td></tr>
-      <tr><td>CAND | STS | Passive to Active</td><td>Submission</td><td>A Passive, Placed or Unavailable candidate applies or is submitted, or says they're looking</td><td>62899, 83616 and the paused 107568</td></tr>
-      <tr><td>CAND | STS | Active to Passive</td><td>Candidate</td><td>No application in 60 days, or says they're happy where they are</td><td>No App L6M (102541), 35684 and the Day 173 step</td></tr>
-    </tbody></table></div>
-  </section>
 
   <section id="s-detail" aria-labelledby="detail">
     <div class="head"><p class="eyebrow">Detail and evidence</p><h2 id="detail">Everything behind the summary</h2></div>
