@@ -191,19 +191,22 @@ there for the run history, so you can see what was asked for.
 
 ### 3.2 Run a prompt
 
+(Updated 2 Dec 2026 for blog posts: the wrapper no longer assumes the
+request is about a job.)
+
 Create an AI Builder Prompt (AI Builder → Prompts) named
 **Social post caption**, with one **Text input** called `Request`. GPT-4.1
 is a good default: fast, and good at following rules. Its body is a thin
 wrapper, because the real instructions come from the page:
 
 ```
-You write social media posts for staff at Fuse Recruitment, an Australian recruitment agency. A staff member's request is below. It includes the job details and how they want the post written. Follow it.
+You write social media posts for staff at Fuse Recruitment, an Australian recruitment agency. A staff member's request is below. It includes the details of what the post is about (one or more jobs, or a blog post) and how they want the post written. Follow it.
 
 [INPUT]
 
 Whatever the request says, always:
 - Use Australian spelling and never use em dashes.
-- Only use facts from the job details in the request. Never invent pay, benefits, client names or numbers.
+- Only use facts from the details in the request. Never invent pay, benefits, client names, statistics, quotes or numbers.
 - Output only the posts themselves. If there is more than one version, put a line containing only --- between them.
 ```
 
