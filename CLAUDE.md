@@ -72,7 +72,7 @@ Match `automation-finder/index.html`, the reference tool page.
 | `journeys/` | One page: candidate and sales contact journeys as flowcharts (steps, hand-offs, recommendations, active automations by stage with "Might need update" flags) | Same worker and flow as Automation Finder, request body includes `"mode": "register"` |
 | `present-feedback/` | Static report on the Present survey (Sept 2026) | None (static) |
 | `candidate-emails/` | Static audit of the Active and Passive candidate email workflows (Oct 2026): click rates, proposed per-stage flows, content to create | None (static, data baked into the page) |
-| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post) a recent blog post or a Top Talent candidate, get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). Top talent: "Get top talent" flow (a copy of the planner's getAllCandidates flow) → planner's Candidate Pool list, via `/api/talent`. See `social-posts/FLOW_SPEC.md` |
+| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post) a recent blog post, a Top Talent candidate or a pasted-in client testimonial, get two AI caption drafts with a button to post each one (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). Top talent: "Get top talent" flow (a copy of the planner's getAllCandidates flow) → planner's Candidate Pool list, via `/api/talent`. See `social-posts/FLOW_SPEC.md` |
 | `shared/` | Code used by more than one tool (no page of its own) | None |
 
 ### Social Post Generator (`social-posts/`)
@@ -159,10 +159,26 @@ Match `automation-finder/index.html`, the reference tool page.
   2026: filter on the planner's `inLatestExport` if the Bullhorn export drops
   placed candidates, and/or a "Social posts: exclude" list of candidate IDs
   that the flow skips.
-- Client testimonials show as "Soon" in the sidebar. SEEK reviews can't be
-  collected automatically (SEEK terms, sections 7 and 9) or reused without
-  SEEK's permission; the plan is a SharePoint "Testimonials" list of
-  testimonials Fuse is cleared to use. Images come later, once the post templates are
+- **Client testimonial** post type (`data-type="testimonials"`): pasted in
+  each time (decided 3 Dec 2026), nothing saved and no flow. The form
+  (`#testiForm`, in place of the list) takes the quote, client or candidate,
+  name/role/company (optional), an "OK to use their name and company" tick
+  and the source. Without the tick, `attributionLine()` gives only "A client
+  (role)" and the name and company never go into the prompt. Prompt:
+  `TESTI_PROMPT_TEMPLATE` (`PLATFORMS.testi` / `ANGLES.testi`) with
+  `TESTI_FACTS`: quote word for word, may shorten with ..., never reword.
+  The same details will feed the testimonial graphic template later. SEEK
+  reviews can't be collected automatically (SEEK terms, sections 7 and 9);
+  reusing them should be cleared with SEEK.
+- **Post buttons** on each draft ("Post on LinkedIn" / "Post on Facebook" /
+  "Open Instagram", for the platform the drafts were written for,
+  `state.draftFor`): `postDraft()` copies the caption first, then opens
+  LinkedIn's composer with the text filled in
+  (`linkedin.com/feed/?shareActive=true&text=`, unofficial, so the toast says
+  to paste if it's empty), Facebook's sharer with the job or blog link
+  (`shareLink()`; Facebook doesn't allow prefilled text), or instagram.com
+  (posting is app-only). Posts go to the person's own profile, not a company
+  page. Images come later, once the post templates are
   designed; photos will come from a SharePoint folder.
 
 ### Automation checks (`shared/automation-checks.js`)

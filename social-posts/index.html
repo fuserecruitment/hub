@@ -101,7 +101,7 @@
   /* ---------- Intro ---------- */
   .intro{padding-bottom:22px;}
   .intro h1{font-size:28px;line-height:1.25;margin:0 0 10px;}
-  .intro p{color:var(--ink-soft);font-size:15px;max-width:70ch;}
+  .intro p{color:var(--ink-soft);font-size:15px;}
 
   /* ---------- Cards and controls ---------- */
   .card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px;}
@@ -192,7 +192,14 @@
 
   .drafts{display:grid;gap:12px;margin-top:16px;}
   .draft{background:var(--steel);border:1px solid var(--line);border-radius:var(--radius-md);padding:14px 16px;}
-  .draft-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+  .draft-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+  .draft-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .check-row{display:flex;align-items:flex-start;gap:8px;font-size:14px;cursor:pointer;}
+  .check-row input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--blue);flex-shrink:0;}
+  #testiForm textarea{margin-bottom:0;}
+  #testiForm select{margin-bottom:4px;}
+  .quote{margin:0 0 8px;padding:12px 16px;border-left:4px solid var(--blue);background:var(--steel);border-radius:0 var(--radius-sm) var(--radius-sm) 0;white-space:pre-line;font-size:15px;}
+  .quote-by{font-weight:600;margin:0 0 4px;}
   .draft-label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
   .draft textarea{background:var(--white);min-height:180px;font-size:14px;}
   .tip{font-size:13px;color:var(--ink-soft);margin-top:10px;}
@@ -222,7 +229,6 @@
   @media(max-width:860px){
     .shell{flex-direction:column;}
     .sidebar{width:100%;height:auto;position:relative;}
-    .sidebar-about{display:none;}
     .workspace{padding:24px 16px 60px;}
     .intro h1{font-size:24px;}
   }
@@ -253,7 +259,7 @@
         <button class="sidebar-nav-btn active" type="button" data-type="jobs" aria-pressed="true">Jobs</button>
         <button class="sidebar-nav-btn" type="button" data-type="blogs" aria-pressed="false">Blog posts</button>
         <button class="sidebar-nav-btn" type="button" data-type="talent" aria-pressed="false">Top talent</button>
-        <button class="sidebar-nav-btn" type="button" disabled>Client testimonial <span class="soon">Soon</span></button>
+        <button class="sidebar-nav-btn" type="button" data-type="testimonials" aria-pressed="false">Client testimonial</button>
       </div>
 
       <div class="sidebar-block">
@@ -262,12 +268,6 @@
         <label for="role">Your role (optional)</label>
         <input class="sidebar-input" type="text" id="role" placeholder="e.g. Senior Consultant">
         <p class="sidebar-hint">Used in your captions. Saved in this browser only.</p>
-      </div>
-
-      <div class="sidebar-block sidebar-about">
-        <label id="aboutLabel">Where the jobs come from</label>
-        <p id="aboutText">The live jobs on fuserecruitment.com. They're copied into a SharePoint list every hour, so a new job can take up to an hour to appear.</p>
-        <p>Captions are drafted by AI. Always check the facts before you post.</p>
       </div>
     </div>
   </aside>
@@ -283,6 +283,33 @@
         <!-- Job list -->
         <section class="card list-card" aria-label="List">
           <div class="card-label" id="listLabel">Live jobs</div>
+          <div id="testiForm" hidden>
+            <label class="field-label" for="tqText">Testimonial</label>
+            <textarea id="tqText" rows="7" maxlength="3000" placeholder="Paste the testimonial exactly as it was written"></textarea>
+            <span class="field-label" style="margin-top:14px">Who gave it</span>
+            <div class="chips" id="tqWho">
+              <button type="button" class="chip" data-who="client" aria-pressed="true">A client</button>
+              <button type="button" class="chip" data-who="candidate" aria-pressed="false">A candidate</button>
+            </div>
+            <label class="field-label" for="tqName">Their name (optional)</label>
+            <input type="text" id="tqName" maxlength="80" placeholder="e.g. Sam Taylor" style="margin-bottom:12px">
+            <label class="field-label" for="tqRole">Their role (optional)</label>
+            <input type="text" id="tqRole" maxlength="80" placeholder="e.g. Operations Manager" style="margin-bottom:12px">
+            <label class="field-label" for="tqCompany">Their company (optional)</label>
+            <input type="text" id="tqCompany" maxlength="80" placeholder="e.g. Acme Insurance" style="margin-bottom:12px">
+            <label class="check-row"><input type="checkbox" id="tqCanName"> OK to use their name and company in the post</label>
+            <label class="field-label" for="tqSource" style="margin-top:14px">Where it came from</label>
+            <select id="tqSource">
+              <option>Email or message</option>
+              <option>SEEK review</option>
+              <option>Google review</option>
+              <option>LinkedIn recommendation</option>
+              <option>Survey or feedback form</option>
+              <option>Other</option>
+            </select>
+            <p class="tip">Only use testimonials Fuse is allowed to share. Without the tick, posts say "a client" or "a candidate" and never name the person or company.</p>
+          </div>
+          <div id="listBits">
           <input type="search" id="q" placeholder="Search title, location or reference" autocomplete="off">
           <div class="filters">
             <select id="fState" aria-label="Location"><option value="">All locations</option></select>
@@ -293,6 +320,7 @@
           </div>
           <div class="count"><span id="count">Loading jobs</span><button class="link-btn" type="button" id="refreshJobs">Refresh</button></div>
           <ul class="jobs" id="jobs" aria-label="Job results" aria-live="polite"></ul>
+          </div>
         </section>
 
         <!-- Detail + caption -->
@@ -344,6 +372,13 @@
                 <summary>Full post</summary>
                 <div class="desc" id="bText"></div>
               </details>
+            </div>
+
+            <div class="card job" id="testiCard" hidden>
+              <div class="card-label">How the testimonial will be used</div>
+              <blockquote class="quote" id="qText"></blockquote>
+              <p class="quote-by" id="qBy"></p>
+              <p class="tip">The AI is told to keep the quote word for word. It may shorten it with ..., but never reword it.</p>
             </div>
 
             <div class="card job" id="talentCard" hidden>
@@ -457,6 +492,11 @@ const PLATFORMS = {
     instagram: { label: 'Instagram', guide: 'Instagram caption introducing this candidate to employers. 50 to 100 words. Punchy first line, then their key strengths. Invite employers to send a message, quoting the candidate ID. Add 4 to 6 relevant hashtags on the last line.' },
     facebook:  { label: 'Facebook',  guide: 'Facebook post introducing this candidate to employers. 60 to 120 words. Friendly and conversational. Invite employers to get in touch, quoting the candidate ID. Add 2 or 3 relevant hashtags at most.' },
   },
+  testi: {
+    linkedin:  { label: 'LinkedIn',  guide: 'LinkedIn post sharing the testimonial below. 60 to 130 words. Feature the quote prominently, add a line or two of context in our own words, and finish with a clear call to action (clients: get in touch about hiring; candidates: see our jobs at fuserecruitment.com). Add 3 relevant hashtags on the last line.' },
+    instagram: { label: 'Instagram', guide: 'Instagram caption sharing the testimonial below. 40 to 90 words. Lead with the quote, then a short warm line from us. Links are not clickable on Instagram, so point people to the link in our bio. Add 4 to 6 relevant hashtags on the last line.' },
+    facebook:  { label: 'Facebook',  guide: 'Facebook post sharing the testimonial below. 50 to 110 words. Friendly and warm, quote first, then a short line from us and a call to action. Add 2 or 3 relevant hashtags at most.' },
+  },
 };
 const ANGLES = {
   single: {
@@ -483,6 +523,12 @@ const ANGLES = {
     culture:  { label: 'What they\'re after', guide: 'Lead with the kind of role and team they are looking for, then why they would be a great hire.' },
     urgent:   { label: 'Available now',      guide: 'Make it clear they are ready to move, so employers should get in touch soon.' },
   },
+  testi: {
+    straight: { label: 'Let them say it', guide: 'Lead with the quote and keep our words to a minimum.' },
+    growth:   { label: 'The result',      guide: 'Lead with the outcome the testimonial describes, then the quote that backs it up.' },
+    culture:  { label: 'Thank you',       guide: 'A warm, grateful post thanking them for the kind words.' },
+    urgent:   { label: 'Work with us',    guide: 'Use the quote as proof, then invite clients or candidates to work with us.' },
+  },
 };
 
 /* The standard prompts. Whichever one fits the mode is shown in "See or edit
@@ -504,6 +550,10 @@ const BLOG_FACTS = `- Only use facts, figures and names from the blog post above
 
 const TALENT_FACTS = `- Keep the candidate anonymous. Never give their name, contact details, current or past employers, or anything else that could identify them.
 - Only use facts from the candidate details above. Never invent experience, qualifications, salary or availability.`;
+
+const TESTI_FACTS = `- Quote the testimonial exactly as given. You may shorten it by cutting words and marking the gap with ..., but never reword it, add to it or make up another quote.
+- Follow the naming rule under "Who gave it". If they can't be named, never give their name, company or anything else that could identify them.
+- Only use facts from the testimonial and the details above. Don't add claims about Fuse that aren't in it.`;
 
 const OUTPUT_RULES = `OUTPUT
 Write 2 different versions. Put a line containing only --- between them. Output only the two posts: no headings, no labels, no notes before or after.`;
@@ -606,6 +656,29 @@ ${TALENT_FACTS}
 
 ${OUTPUT_RULES}`;
 
+const TESTI_PROMPT_TEMPLATE = `You are helping someone at Fuse Recruitment write a social media post that shares a testimonial from {{whoShort}}.
+
+WHAT TO WRITE
+{{platformGuide}}
+Angle: {{angleGuide}}
+
+WHO IS POSTING
+{{poster}}
+
+WHO GAVE IT
+{{attribution}}
+Source: {{source}}
+{{notes}}
+THE TESTIMONIAL (quote it exactly)
+"""
+{{quote}}
+"""
+
+${WRITING_RULES}
+${TESTI_FACTS}
+
+${OUTPUT_RULES}`;
+
 /* Page wording for each post type. */
 const TYPES = {
   jobs: {
@@ -616,8 +689,6 @@ const TYPES = {
     emptyTitle: 'Tick a job to get started',
     emptyText: 'Tick one job for its own post, or several for a roundup. They\'ll appear here, ready to turn into a caption.',
     notes: 'e.g. immediate start, great team, I placed someone here last year',
-    aboutLabel: 'Where the jobs come from',
-    about: 'The live jobs on fuserecruitment.com. They\'re copied into a SharePoint list every hour, so a new job can take up to an hour to appear.',
     tip: 'Edit the draft so it sounds like you, and check every fact against the job ads before you post.',
   },
   blogs: {
@@ -628,8 +699,6 @@ const TYPES = {
     emptyTitle: 'Pick a blog post to get started',
     emptyText: 'Its details will appear here, ready to turn into a caption.',
     notes: 'e.g. tag the hiring managers I work with, mention our Brisbane office',
-    aboutLabel: 'Where the blog posts come from',
-    about: 'The 20 most recent posts on the Fuse blog at fuserecruitment.com. The list is refreshed every hour.',
     tip: 'Edit the draft so it sounds like you, and check every fact against the blog post before you post.',
   },
   talent: {
@@ -640,9 +709,17 @@ const TYPES = {
     emptyTitle: 'Pick a candidate to get started',
     emptyText: 'Their details will appear here, without their name, ready to turn into a caption.',
     notes: 'e.g. open to contract or permanent, can start in 2 weeks',
-    aboutLabel: 'Where the candidates come from',
-    about: 'The Top Talent pool in the Top Talent Campaign Planner, imported from Bullhorn. Names and contact details are never shown or sent to the AI.',
     tip: 'Edit the draft so it sounds like you, check every fact against the candidate details, and make sure nothing could identify them before you post.',
+  },
+  testimonials: {
+    title: 'Share a testimonial on social.',
+    text: 'Paste a testimonial Fuse is allowed to share, say who it\'s from, and get two caption drafts that keep the quote word for word.',
+    list: 'Your testimonial',
+    search: '',
+    emptyTitle: 'Paste a testimonial to get started',
+    emptyText: 'Paste it on the left. It will appear here with how the person will be named, ready to turn into a caption.',
+    notes: 'e.g. we placed 3 people with them this year, mention the Brisbane team',
+    tip: 'Check the quote is word for word, and that nobody is named unless they agreed, before you post.',
   },
 };
 
@@ -663,6 +740,7 @@ const state = {
   type: 'jobs',        // 'jobs', 'blogs' or 'talent'
   shown: LIST_PAGE,    // how many rows of the list are showing ("Show more" adds LIST_PAGE)
   talentId: null,      // the picked candidate
+  tqWho: 'client',     // testimonial: 'client' or 'candidate'
   talentLoaded: false,
   picked: [],          // ticked job ids, in the order they were ticked
   blogId: null,        // the picked blog post
@@ -683,6 +761,7 @@ function selectedTalent() { return TALENT.find(c => c.id === state.talentId) || 
 function hasContent() {
   if (state.type === 'blogs') return !!selectedBlog();
   if (state.type === 'talent') return !!selectedTalent();
+  if (state.type === 'testimonials') return $('tqText').value.trim().length >= 15;
   return pickedJobs().length > 0;
 }
 /* Blog posts and top talent have their own wording. For jobs, one ticked
@@ -690,6 +769,7 @@ function hasContent() {
 function currentMode() {
   if (state.type === 'blogs') return 'blog';
   if (state.type === 'talent') return 'talent';
+  if (state.type === 'testimonials') return 'testi';
   return pickedJobs().length > 1 ? 'multi' : 'single';
 }
 
@@ -1023,22 +1103,55 @@ function setType(type) {
   $('emptyTitle').textContent = t.emptyTitle;
   $('emptyText').textContent = t.emptyText;
   $('notes').placeholder = t.notes;
-  $('aboutLabel').textContent = t.aboutLabel;
-  $('aboutText').textContent = t.about;
   $('fState').hidden = type !== 'jobs';
   $('fType').hidden = type !== 'jobs';
   $('fCat').hidden = type !== 'blogs';
   $('fTInd').hidden = type !== 'talent';
   $('fTState').hidden = type !== 'talent';
+  $('testiForm').hidden = type !== 'testimonials';
+  $('listBits').hidden = type === 'testimonials';
   $('q').value = '';
   state.shown = LIST_PAGE;
   setEdited(false);
   clearDrafts();
   if (type === 'blogs' && !state.blogsLoaded) loadBlogs(false);
   else if (type === 'talent' && !state.talentLoaded) loadTalent(false);
-  else renderList();
+  else if (type !== 'testimonials') renderList();
   refreshPanel();
 }
+
+/* ---------- Client testimonials (pasted in) ---------- */
+function testimonial() {
+  return {
+    quote: $('tqText').value.trim(),
+    who: state.tqWho,
+    name: $('tqName').value.trim(), role: $('tqRole').value.trim(), company: $('tqCompany').value.trim(),
+    canName: $('tqCanName').checked, source: $('tqSource').value,
+  };
+}
+
+/* How the person is referred to: named only if ticked, otherwise "a client"
+   or "a candidate" (with their role if given, but never the company). */
+function attributionLine(t) {
+  const kind = t.who === 'client' ? 'client' : 'candidate';
+  if (t.canName && (t.name || t.company)) {
+    return [t.name, t.role, t.company].filter(Boolean).join(', ');
+  }
+  return t.role ? `A ${kind} (${t.role})` : `A ${kind}`;
+}
+
+function showTestimonial(t) {
+  $('qText').textContent = '"' + t.quote + '"';
+  $('qBy').textContent = attributionLine(t) + ' · ' + t.source;
+}
+
+['tqText', 'tqName', 'tqRole', 'tqCompany', 'tqCanName', 'tqSource'].forEach(id => $(id).addEventListener('input', () => { clearDrafts(); refreshPanel(); }));
+$('tqWho').addEventListener('click', (e) => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  state.tqWho = c.dataset.who;
+  $('tqWho').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x.dataset.who === state.tqWho));
+  clearDrafts(); refreshPanel();
+});
 if (!TALENT_READY) {
   const b = document.querySelector('[data-type="talent"]');
   b.disabled = true;
@@ -1101,6 +1214,7 @@ function refreshPanel() {
   const jobs = state.type === 'jobs' ? pickedJobs() : [];
   const blog = blogs ? selectedBlog() : null;
   const talent = state.type === 'talent' ? selectedTalent() : null;
+  const testi = state.type === 'testimonials' && hasContent() ? testimonial() : null;
   const has = hasContent();
   $('noJob').hidden = has;
   $('jobPanel').hidden = !has;
@@ -1109,10 +1223,12 @@ function refreshPanel() {
   $('themeField').hidden = jobs.length < 2;
   $('blogCard').hidden = !blog;
   $('talentCard').hidden = !talent;
+  $('testiCard').hidden = !testi;
   if (jobs.length === 1) showJobDetails(jobs[0]);
   if (jobs.length > 1) renderPicked();
   if (blog) showBlogDetails(blog);
   if (talent) showTalentDetails(talent);
+  if (testi) showTestimonial(testi);
   if (mode !== state.shownMode) { state.shownMode = mode; renderChips(); }
   updatePrompt();
 }
@@ -1171,7 +1287,19 @@ function buildPrompt(o) {
   const angleGuide = ANGLES[mode][o.angle].guide;
   const notes = o.notes ? `Also mention: ${o.notes}\n` : '';
   let template, vals;
-  if (mode === 'talent') {
+  if (mode === 'testi') {
+    const t = testimonial();
+    template = TESTI_PROMPT_TEMPLATE;
+    const named = t.canName && (t.name || t.company);
+    vals = {
+      platformGuide, angleGuide, poster: posterLine(o), notes,
+      whoShort: t.who === 'client' ? 'a client' : 'a candidate',
+      attribution: named
+        ? `${attributionLine(t)}. They agreed to be named, so you can use this exactly as written.`
+        : `${attributionLine(t)}. They must not be named: refer to them only as written here, never by name or company.`,
+      source: t.source, quote: t.quote,
+    };
+  } else if (mode === 'talent') {
     const c = selectedTalent();
     template = TALENT_PROMPT_TEMPLATE;
     vals = {
@@ -1248,8 +1376,8 @@ function splitDrafts(text) {
 $('generate').addEventListener('click', async () => {
   if (!hasContent() || state.busy) return;
   // For jobs the worker gets a job reference (the first one ticked, for a
-  // roundup). Blog posts and top talent have none; the worker only needs
-  // the prompt.
+  // roundup). Blog posts, top talent and testimonials have none; the worker
+  // only needs the prompt.
   const jobId = state.type === 'jobs' ? pickedJobs()[0].id : '';
   const o = options();
   state.busy = true; $('generate').disabled = true;
@@ -1265,9 +1393,17 @@ $('generate').addEventListener('click', async () => {
     const data = await post('/api/caption', { jobId, platform: o.platform, angle: o.angle, name: o.name, role: o.role, notes: o.notes, prompt });
     const drafts = splitDrafts(data.reply);
     if (!drafts[0]) throw new Error('The AI sent back an empty reply');
+    // Remember where these drafts are for, so the post button opens the right place.
+    state.draftFor = { platform: o.platform, link: shareLink() };
+    const postLabel = { linkedin: 'Post on LinkedIn', facebook: 'Post on Facebook', instagram: 'Open Instagram' }[o.platform];
     $('drafts').innerHTML = drafts.map((d, i) => `
       <div class="draft">
-        <div class="draft-top"><span class="draft-label">Draft ${i + 1}</span><button type="button" class="btn secondary small" data-copy="${i}">Copy</button></div>
+        <div class="draft-top"><span class="draft-label">Draft ${i + 1}</span>
+          <span class="draft-actions">
+            <button type="button" class="btn secondary small" data-copy="${i}">Copy</button>
+            <button type="button" class="btn small" data-share="${i}">${postLabel} &nearr;</button>
+          </span>
+        </div>
         <textarea id="draft${i}" aria-label="Draft ${i + 1}">${esc(d)}</textarea>
       </div>`).join('') +
       `<p class="tip">${esc(TYPES[state.type].tip)}</p>`;
@@ -1282,9 +1418,39 @@ $('generate').addEventListener('click', async () => {
 });
 
 $('drafts').addEventListener('click', (e) => {
+  const share = e.target.closest('[data-share]');
+  if (share) { postDraft($('draft' + share.dataset.share).value); return; }
   const b = e.target.closest('[data-copy]'); if (!b) return;
   copyText($('draft' + b.dataset.copy).value, 'Caption copied');
 });
+
+/* The page the post is about, for Facebook's share box. */
+function shareLink() {
+  if (state.type === 'jobs') { const j = pickedJobs(); return j.length === 1 ? j[0].url : 'https://www.fuserecruitment.com/jobs/'; }
+  if (state.type === 'blogs') { const b = selectedBlog(); return b ? b.url : 'https://www.fuserecruitment.com/blogs/'; }
+  return 'https://www.fuserecruitment.com/';
+}
+
+/* "Post on ..." copies the draft, then opens the platform's post box.
+   LinkedIn usually fills in the text; Facebook only takes a link, and
+   Instagram only posts from its app, so for those the caption is pasted in. */
+async function postDraft(text) {
+  const f = state.draftFor || { platform: state.platform, link: shareLink() };
+  let url, msg;
+  if (f.platform === 'linkedin') {
+    url = 'https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text);
+    msg = 'Caption copied. If LinkedIn opens an empty post, press Ctrl+V.';
+  } else if (f.platform === 'facebook') {
+    url = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(f.link);
+    msg = 'Caption copied. Paste it into the Facebook post with Ctrl+V.';
+  } else {
+    url = 'https://www.instagram.com/';
+    msg = 'Caption copied. Instagram posts are made in the app: paste it there.';
+  }
+  // Copy first: once the new tab has focus, the browser can refuse to copy.
+  await copyText(text, msg);
+  window.open(url, '_blank', 'noopener');
+}
 $('copyPrompt').addEventListener('click', () => copyText($('prompt').value, 'Prompt copied'));
 
 async function copyText(text, msg) {
