@@ -72,7 +72,7 @@ Match `automation-finder/index.html`, the reference tool page.
 | `journeys/` | One page: candidate and sales contact journeys as flowcharts (steps, hand-offs, recommendations, active automations by stage with "Might need update" flags) | Same worker and flow as Automation Finder, request body includes `"mode": "register"` |
 | `present-feedback/` | Static report on the Present survey (Sept 2026) | None (static) |
 | `candidate-emails/` | Static audit of the Active and Passive candidate email workflows (Oct 2026): click rates, proposed per-stage flows, content to create | None (static, data baked into the page) |
-| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 10 for a roundup post), get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). See `social-posts/FLOW_SPEC.md` |
+| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post), get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). See `social-posts/FLOW_SPEC.md` |
 | `shared/` | Code used by more than one tool (no page of its own) | None |
 
 ### Social Post Generator (`social-posts/`)
@@ -83,7 +83,7 @@ Match `automation-finder/index.html`, the reference tool page.
 - The prompt is editable per person: the page fills `PROMPT_TEMPLATE` with
   the job and options, shows it under "See or edit the prompt", and sends
   whatever is in that box as `prompt`. Edits are kept until "Reset to
-  standard prompt" or another job is picked, and aren't saved. The same box
+  standard prompt" or every job is unticked, and aren't saved. The same box
   is the Copilot fallback (Copy prompt).
 - `/api/caption` passes on a job reference, a platform, an angle, short
   name/role/notes and `prompt` (max 15,000 characters, `MAX_PROMPT_CHARS` in
@@ -100,15 +100,17 @@ Match `automation-finder/index.html`, the reference tool page.
   the preview blocks flow calls). See its README. Its `data/` and `dist/`
   hold job ads and are git-ignored; never commit them. It isn't a hub page,
   so it has no sign-in check, sidebar or `TOOLS` entry.
-- Two modes, switched in the sidebar's Post type: **Single job** and
-  **Multiple jobs** (tick up to `MAX_PICK` = 10 jobs in the list, plus an
-  optional theme; the prompt is `MULTI_PROMPT_TEMPLATE`, with each ad cut to
-  `EXCERPT_CHARS` = 600 so 10 jobs fit under the 15,000 limit). Each mode has
-  its own wording for the same platform and angle keys (`PLATFORMS.single` /
-  `.multi`, `ANGLES.single` / `.multi`), so the worker's lists don't change.
-  For a multi-job post the worker's `jobId` is the first ticked job; the flow
-  only uses `prompt`. `STYLE_RULES` (style rules and the --- OUTPUT section)
-  is shared by both prompts.
+- One **Jobs** post type: tick jobs in the list (the whole row toggles).
+  One ticked job is a single-job post (details card, `PROMPT_TEMPLATE`);
+  two or more, up to `MAX_PICK` = 5, is a roundup ("Your jobs" card,
+  optional theme, `MULTI_PROMPT_TEMPLATE`, each ad cut to `EXCERPT_CHARS` =
+  1,200 so 5 jobs fit well under the 15,000 limit). `currentMode()` decides, and
+  the option chips switch wording to match: same platform and angle keys,
+  different text (`PLATFORMS.single` / `.multi`, `ANGLES.single` /
+  `.multi`), so the worker's lists don't change. The worker's `jobId` is the
+  first ticked job; the flow only uses `prompt`. `STYLE_RULES` (style rules
+  and the --- OUTPUT section) is shared by both prompts. Ticked rows use the
+  `ticked` class; don't reuse `picked`, which is the "Your jobs" list.
 - Other post types (top talent, testimonials, blogs) show as "Soon" in the
   sidebar. Images come later, once the post templates are
   designed; photos will come from a SharePoint folder.

@@ -163,14 +163,14 @@
     flex-shrink:0;width:18px;height:18px;margin-top:1px;border:1.5px solid var(--line);border-radius:4px;background:var(--white);
     display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#fff;
   }
-  .job-row.picked{background:var(--blue-soft);border-color:var(--blue);}
-  .job-row.picked .tick{background:var(--blue);border-color:var(--blue);}
-  .picked{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;counter-reset:pick;}
-  .picked li{
+  .job-row.ticked{background:var(--blue-soft);border-color:var(--blue);}
+  .job-row.ticked .tick{background:var(--blue);border-color:var(--blue);}
+  ol.picked{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;counter-reset:pick;}
+  ol.picked li{
     counter-increment:pick;display:flex;justify-content:space-between;gap:12px;align-items:center;
     background:var(--steel);border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 12px;
   }
-  .picked li > div{display:flex;flex-direction:column;}
+  ol.picked li > div{display:flex;flex-direction:column;}
   .picked-name{font-weight:600;font-size:14px;}
   .job-head .link-btn, .picked .link-btn{white-space:nowrap;flex-shrink:0;}
   .picked-name::before{content:counter(pick) ". ";color:var(--ink-soft);}
@@ -247,8 +247,7 @@
 
       <div class="sidebar-block">
         <label>Post type</label>
-        <button class="sidebar-nav-btn active" type="button" data-mode="single" aria-pressed="true">Single job</button>
-        <button class="sidebar-nav-btn" type="button" data-mode="multi" aria-pressed="false">Multiple jobs</button>
+        <button class="sidebar-nav-btn active" type="button" aria-pressed="true">Jobs</button>
         <button class="sidebar-nav-btn" type="button" disabled>Top talent <span class="soon">Soon</span></button>
         <button class="sidebar-nav-btn" type="button" disabled>Client testimonial <span class="soon">Soon</span></button>
         <button class="sidebar-nav-btn" type="button" disabled>Blog <span class="soon">Soon</span></button>
@@ -273,8 +272,8 @@
   <main class="workspace">
     <div class="workspace-inner">
       <div class="intro">
-        <h1 id="introTitle">Turn a live job into a social post.</h1>
-        <p id="introText">Pick a job, choose the platform and angle, and get two caption drafts to edit and post.</p>
+        <h1>Turn live jobs into social posts.</h1>
+        <p>Tick one job for its own post, or up to 5 for a roundup. Choose the platform and angle, and get two caption drafts to edit and post.</p>
       </div>
 
       <div class="split">
@@ -293,8 +292,8 @@
         <!-- Detail + caption -->
         <section>
           <div class="card placeholder" id="noJob">
-            <h2 id="emptyTitle">Pick a job to get started</h2>
-            <p id="emptyText">Its details will appear here, ready to turn into a caption.</p>
+            <h2>Tick a job to get started</h2>
+            <p>Tick one job for its own post, or several for a roundup. They'll appear here, ready to turn into a caption.</p>
           </div>
 
           <div id="jobPanel" hidden>
@@ -302,7 +301,7 @@
               <div class="job-head">
                 <div>
                   <h2 id="pickedTitle">Your jobs</h2>
-                  <div class="ref">In the order you ticked them. Tick or untick jobs in the list to change them.</div>
+                  <div class="ref">A roundup post, in the order you ticked them. Tick or untick jobs in the list to change them.</div>
                 </div>
                 <button class="link-btn" type="button" id="clearPicked">Clear all</button>
               </div>
@@ -380,12 +379,13 @@
 const WORKER = 'https://fuse-social-posts.marketing-1b3.workers.dev';
 const JOBS_CACHE_MINUTES = 60;
 const MAX_PROMPT_CHARS = 15000;   // same limit as the worker
-const MAX_PICK = 10;              // most jobs in one "Multiple jobs" post
-const EXCERPT_CHARS = 600;        // how much of each ad goes into a multi-job prompt
+const MAX_PICK = 5;               // most jobs in one roundup post
+const EXCERPT_CHARS = 1200;       // how much of each ad goes into a roundup prompt
 
-/* Keys must match the worker's lists (worker/src/index.js). Each mode has its
-   own wording for the same keys, so the worker doesn't need to change.
-   The guide text goes into the prompt. */
+/* Keys must match the worker's lists (worker/src/index.js). One ticked job
+   uses the `single` wording, two or more use `multi` (a roundup), for the
+   same keys, so the worker doesn't need to change. The guide text goes into
+   the prompt. */
 const PLATFORMS = {
   single: {
     linkedin:  { label: 'LinkedIn',  guide: 'LinkedIn post. 80 to 150 words. Open with a strong first line that makes people stop scrolling. Short paragraphs. Finish with a clear call to action and the job link. Add 3 relevant hashtags on the last line.' },
@@ -467,21 +467,6 @@ THE JOBS ({{count}})
 {{notes}}
 ${STYLE_RULES}`;
 
-const MODES = {
-  single: {
-    title: 'Turn a live job into a social post.',
-    text: 'Pick a job, choose the platform and angle, and get two caption drafts to edit and post.',
-    emptyTitle: 'Pick a job to get started',
-    emptyText: 'Its details will appear here, ready to turn into a caption.',
-  },
-  multi: {
-    title: 'Promote several jobs in one post.',
-    text: `Tick up to ${MAX_PICK} jobs in the list, choose the platform and angle, and get two roundup caption drafts.`,
-    emptyTitle: 'Tick the jobs to include',
-    emptyText: `Tick up to ${MAX_PICK} jobs in the list. They'll appear here, ready to turn into one post.`,
-  },
-};
-
 /* =====================================================================
    APP
    ===================================================================== */
@@ -494,9 +479,8 @@ const WORK_TYPES = { FULL_TIME: 'Full time', PART_TIME: 'Part time', CONTRACTOR:
 
 let JOBS = [];
 const state = {
-  mode: 'single',
-  selected: null,      // single mode: the job
-  picked: [],          // multi mode: job ids, in the order they were ticked
+  picked: [],          // ticked job ids, in the order they were ticked
+  shownMode: 'single', // which wording the option chips are showing
   platform: store.get('platform') || 'linkedin',
   angle: 'straight',
   busy: false,
@@ -507,7 +491,9 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 function fmtDate(iso) { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : ''; }
 function daysAgo(iso) { const d = new Date(iso); return isNaN(d) ? 999 : Math.floor((Date.now() - d) / 86400000); }
 function pickedJobs() { return state.picked.map(id => JOBS.find(j => j.id === id)).filter(Boolean); }
-function hasContent() { return state.mode === 'single' ? !!state.selected : pickedJobs().length > 0; }
+function hasContent() { return pickedJobs().length > 0; }
+/* One ticked job is a single-job post; two or more is a roundup. */
+function currentMode() { return pickedJobs().length > 1 ? 'multi' : 'single'; }
 
 let toastTimer;
 function toast(msg) {
@@ -585,19 +571,16 @@ function filtered() {
 
 function renderList() {
   const list = filtered();
-  const multi = state.mode === 'multi';
   let count = list.length === JOBS.length ? `${JOBS.length} live jobs, newest first` : `${list.length} of ${JOBS.length} jobs`;
-  if (multi) count += ` · ${state.picked.length} of ${MAX_PICK} ticked`;
+  if (state.picked.length) count += ` · ${state.picked.length} of ${MAX_PICK} ticked`;
   $('count').textContent = count;
   if (!JOBS.length) { $('jobs').innerHTML = '<li class="empty">No live jobs found.</li>'; return; }
   if (!list.length) { $('jobs').innerHTML = '<li class="empty">No jobs match. Try a different search.</li>'; return; }
   $('jobs').innerHTML = list.map(j => {
-    const on = multi ? state.picked.includes(j.id) : (state.selected && state.selected.id === j.id);
-    const cls = 'job-row' + (on ? (multi ? ' picked' : ' selected') : '');
-    const tick = multi ? `<span class="tick" aria-hidden="true">${on ? '&#10003;' : ''}</span>` : '';
-    const pressed = multi ? ` aria-pressed="${on}"` : '';
+    const on = state.picked.includes(j.id);
+    const tick = `<span class="tick" aria-hidden="true">${on ? '&#10003;' : ''}</span>`;
     return `
-    <li><button type="button" class="${cls}" data-id="${esc(j.id)}"${pressed}>
+    <li><button type="button" class="job-row${on ? ' ticked' : ''}" data-id="${esc(j.id)}" aria-pressed="${on}">
       <div class="row-title"><span class="row-name">${tick}<span>${esc(j.title)}</span></span>${daysAgo(j.datePosted) <= 3 ? '<span class="pill new">New</span>' : ''}</div>
       <div class="row-meta">${esc(j.location)}${j.workType ? ' &middot; ' + esc(j.workType) : ''}${j.salary ? ' &middot; ' + esc(j.salary) : ''}</div>
       <div class="row-meta">Posted ${esc(fmtDate(j.datePosted))} &middot; ${esc(j.id)}</div>
@@ -609,14 +592,11 @@ function renderList() {
 $('refreshJobs').addEventListener('click', () => loadJobs(true));
 $('jobs').addEventListener('click', (e) => {
   const b = e.target.closest('.job-row'); if (!b) return;
-  const j = JOBS.find(x => x.id === b.dataset.id); if (!j) return;
-  if (state.mode === 'multi') togglePick(j.id); else selectJob(j);
+  if (JOBS.some(x => x.id === b.dataset.id)) togglePick(b.dataset.id);
 });
 
-/* ---------- Single job ---------- */
-function selectJob(j) {
-  state.selected = j;
-  document.querySelectorAll('.job-row').forEach(b => b.classList.toggle('selected', b.dataset.id === j.id));
+/* ---------- One ticked job: show its details ---------- */
+function showJobDetails(j) {
   $('dTitle').textContent = j.title;
   $('dRef').textContent = 'Job reference ' + j.id;
   $('dLink').href = j.url;
@@ -624,13 +604,9 @@ function selectJob(j) {
     .filter(Boolean).map(f => `<span class="pill">${esc(f)}</span>`).join('');
   $('dSummary').textContent = j.summary;
   $('dDesc').textContent = j.description || 'The full ad is on the website.';
-  clearDrafts();
-  setEdited(false);
-  refreshPanel();
-  if (window.innerWidth <= 1100) $('jobPanel').scrollIntoView({ behavior: 'smooth' });
 }
 
-/* ---------- Multiple jobs ---------- */
+/* ---------- Ticking jobs ---------- */
 function togglePick(id) {
   const i = state.picked.indexOf(id);
   if (i >= 0) state.picked.splice(i, 1);
@@ -640,10 +616,13 @@ function togglePick(id) {
 }
 
 function picksChanged() {
+  const wasEmpty = $('jobPanel').hidden;
   renderList();
   clearDrafts();
-  if (state.promptEdited && state.picked.length) toast('Your edited prompt hasn\'t changed. Reset it to include your latest picks.');
+  if (!state.picked.length) setEdited(false);
+  if (state.promptEdited) toast('Your edited prompt hasn\'t changed. Reset it to include your latest picks.');
   refreshPanel();
+  if (wasEmpty && state.picked.length && window.innerWidth <= 1100) $('jobPanel').scrollIntoView({ behavior: 'smooth' });
 }
 
 function renderPicked() {
@@ -663,37 +642,19 @@ $('picked').addEventListener('click', (e) => {
 });
 $('clearPicked').addEventListener('click', () => { state.picked = []; picksChanged(); });
 
-/* ---------- Mode ---------- */
-function setMode(mode) {
-  if (mode === state.mode) return;
-  state.mode = mode;
-  document.querySelectorAll('[data-mode]').forEach(b => {
-    const on = b.dataset.mode === mode;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-pressed', on);
-  });
-  $('introTitle').textContent = MODES[mode].title;
-  $('introText').textContent = MODES[mode].text;
-  $('emptyTitle').textContent = MODES[mode].emptyTitle;
-  $('emptyText').textContent = MODES[mode].emptyText;
-  $('themeField').hidden = mode !== 'multi';
-  renderChips();
-  clearDrafts();
-  setEdited(false);
-  renderList();
-  refreshPanel();
-}
-document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-
-/* Shows the right cards for the mode and refreshes the prompt. */
+/* Shows the details card for one job or the "Your jobs" list for a
+   roundup, switches the option wording to match, and refreshes the prompt. */
 function refreshPanel() {
-  const multi = state.mode === 'multi';
-  const has = hasContent();
-  $('noJob').hidden = has;
-  $('jobPanel').hidden = !has;
-  $('jobCard').hidden = multi;
-  $('pickedCard').hidden = !multi;
-  if (multi) renderPicked();
+  const jobs = pickedJobs();
+  const mode = currentMode();
+  $('noJob').hidden = jobs.length > 0;
+  $('jobPanel').hidden = jobs.length === 0;
+  $('jobCard').hidden = jobs.length !== 1;
+  $('pickedCard').hidden = jobs.length < 2;
+  $('themeField').hidden = jobs.length < 2;
+  if (jobs.length === 1) showJobDetails(jobs[0]);
+  if (jobs.length > 1) renderPicked();
+  if (mode !== state.shownMode) { state.shownMode = mode; renderChips(); }
   updatePrompt();
 }
 
@@ -703,8 +664,8 @@ function renderChips() {
     $(id).innerHTML = Object.entries(options).map(([k, v]) =>
       `<button type="button" class="chip" data-k="${k}" aria-pressed="${state[key] === k}">${esc(v.label)}</button>`).join('');
   };
-  draw('platforms', PLATFORMS[state.mode], 'platform');
-  draw('angles', ANGLES[state.mode], 'angle');
+  draw('platforms', PLATFORMS[state.shownMode], 'platform');
+  draw('angles', ANGLES[state.shownMode], 'angle');
 }
 [['platforms', 'platform'], ['angles', 'angle']].forEach(([id, key]) => {
   $(id).addEventListener('click', (e) => {
@@ -746,12 +707,13 @@ function excerpt(text) {
 }
 
 function buildPrompt(o) {
-  const platformGuide = PLATFORMS[state.mode][o.platform].guide;
-  const angleGuide = ANGLES[state.mode][o.angle].guide;
+  const mode = currentMode();
+  const platformGuide = PLATFORMS[mode][o.platform].guide;
+  const angleGuide = ANGLES[mode][o.angle].guide;
   const notes = o.notes ? `Also mention: ${o.notes}\n` : '';
   let template, vals;
-  if (state.mode === 'single') {
-    const j = state.selected;
+  if (mode === 'single') {
+    const j = pickedJobs()[0];
     template = PROMPT_TEMPLATE;
     vals = {
       platformGuide, angleGuide, poster: posterLine(o),
@@ -779,8 +741,8 @@ function buildPrompt(o) {
 }
 
 /* The prompt box follows the options until someone types in it. After that
-   their edits are kept (even if they change the platform or angle) until
-   they click "Reset to standard prompt", pick another job or switch mode. */
+   their edits are kept (even if they change the platform, angle or ticked
+   jobs) until they click "Reset to standard prompt" or untick everything. */
 function updatePrompt() {
   if (hasContent() && !state.promptEdited) $('prompt').value = buildPrompt(options());
 }
@@ -805,8 +767,8 @@ function splitDrafts(text) {
 
 $('generate').addEventListener('click', async () => {
   if (!hasContent() || state.busy) return;
-  // The worker needs one job reference; for a multi-job post it's the first one.
-  const first = state.mode === 'single' ? state.selected : pickedJobs()[0];
+  // The worker needs one job reference; for a roundup it's the first one ticked.
+  const first = pickedJobs()[0];
   const o = options();
   state.busy = true; $('generate').disabled = true;
   $('genStatus').className = 'status working'; $('genStatus').textContent = 'Writing your captions. This takes about 15 seconds.';
