@@ -345,7 +345,36 @@ page even if one is mapped by mistake. Don't rely on that alone.
 - **Body** (expression):
   `addProperty(json('{}'), 'candidates', body('Safe_candidate_fields'))`
 
-### 5.6 Wire it up
+### 5.6 Version check and pagination (added 3 Dec 2026)
+
+So everyone's list refreshes by itself after a new Bullhorn export, the
+flow also answers a quick "when did the pool last change?". The worker asks
+it at most every 5 minutes, and only reloads the full pool when the answer
+changes. Without this branch the tool still works; it just keeps its copy
+for a day.
+
+1. **Trigger**: **Use sample payload to generate schema** with
+   `{ "mode": "version", "fresh": true }`. Nothing is required.
+2. Straight under the trigger, add a **Condition**, renamed `Version only`:
+   expression `triggerBody()?['mode']` **is equal to** `version`.
+3. In **True**:
+   1. **SharePoint: Get items**, renamed `Latest change`: same site and
+      list as the planner's Get items. **Order By** `Modified desc`,
+      **Top Count** `1`.
+   2. **Response**: status 200, header `Content-Type` =
+      `application/json`, body (expression):
+      `addProperty(json('{}'), 'version', first(body('Latest_change')?['value'])?['Modified'])`
+   3. **Terminate**, status **Succeeded** (stops the run here, so the rest
+      of the flow is skipped).
+4. Leave **False** empty. Everything else stays below the Condition.
+5. **Pagination**: in the planner's Get items step (`Get_AllCandidates`)
+   → **Settings** → **Pagination** on, **Threshold** `20000`, so the pool
+   isn't cut off at 5,000.
+
+Any change to the list counts as a change (a new export, or the planner
+updating a candidate), which is what we want.
+
+### 5.7 Wire it up
 
 1. Save, and copy the trigger's **HTTP POST URL**.
 2. Add it to the worker as a new secret, `POWER_AUTOMATE_TALENT_URL`

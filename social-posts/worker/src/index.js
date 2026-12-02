@@ -36,6 +36,22 @@ const ROUTES = {
    so they can't reach the browser even if the flow sends them by mistake. */
 const TALENT_FIELDS = ['candidateId', 'currentTitle', 'state', 'industry', 'skills', 'bullets', 'blurb', 'poolStatus', 'promptDate'];
 const TALENT_TEXT_CHARS = 4000;
+/* Caching the pool. The worker keeps one copy, shared by everyone, and the
+   flow can answer a quick "when did the pool last change?" ({ "mode":
+   "version" } -> { "version": "<latest Modified date>" }). The worker asks
+   that at most every TALENT_VERSION_MS, and only fetches the full pool again
+   when the answer changes (e.g. after a new Bullhorn export is imported).
+   If the flow can't answer the version question yet, the copy is simply
+   kept for TALENT_CACHE_MS. The page's Refresh link sends { "fresh": true }
+   to skip the copy. (Kept in the worker's memory, so Cloudflare can drop it
+   sooner when it restarts the worker; that just means one extra flow run.) */
+const TALENT_CACHE_MS = 24 * 60 * 60 * 1000;
+const TALENT_VERSION_MS = 5 * 60 * 1000;
+/* If the flow can't answer the version question, asking it runs the whole
+   (slow) flow, so wait this long before trying again. */
+const TALENT_NO_VERSION_MS = 6 * 60 * 60 * 1000;
+let talentCache = { at: 0, body: null, version: null };
+let talentVersion = { checkAfter: 0, value: null };
 
 /* Must match the platform and angle keys in ../index.html. */
 const PLATFORMS = ['linkedin', 'instagram', 'facebook'];
@@ -177,8 +193,59 @@ async function blogsResponse() {
   return new Response(body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
 }
 
+function jsonWithCors(body) {
+  return new Response(body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
+}
+
+/* Asks the flow when the pool last changed, at most every TALENT_VERSION_MS.
+   Returns null if the flow can't say (no version branch yet, or an error). */
+async function poolVersion(env, fresh) {
+  // Refresh re-asks, unless we already know the flow can't answer.
+  if (Date.now() < talentVersion.checkAfter && (!fresh || talentVersion.value === null)) return talentVersion.value;
+  let value = null;
+  try {
+    const res = await fetch(env.POWER_AUTOMATE_TALENT_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'version' }),
+    });
+    if (res.ok) {
+      const data = JSON.parse(await res.text());
+      if (data && !Array.isArray(data) && data.version) value = String(data.version).slice(0, 60);
+    }
+  } catch {}
+  talentVersion = { checkAfter: Date.now() + (value ? TALENT_VERSION_MS : TALENT_NO_VERSION_MS), value };
+  return value;
+}
+
+/* /api/talent. The page sends {} for the pool, { "mode": "version" } to ask
+   whether its saved copy is still current, or { "fresh": true } (Refresh). */
+async function talentResponse(requestText, env) {
+  let ask = {};
+  try { ask = JSON.parse(requestText || '{}') || {}; } catch {}
+  const fresh = ask.fresh === true;
+  const version = await poolVersion(env, fresh);
+  if (ask.mode === 'version') return json({ version });
+
+  const cacheOk = talentCache.body && Date.now() - talentCache.at < TALENT_CACHE_MS &&
+    (version === null || talentCache.version === version);
+  if (!fresh && cacheOk) return jsonWithCors(talentCache.body);
+
+  let flowResponse;
+  try {
+    flowResponse = await fetch(env.POWER_AUTOMATE_TALENT_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+  } catch {
+    return json({ error: 'Failed to reach the Power Automate flow' }, 502);
+  }
+  if (!flowResponse.ok) return json({ error: 'Flow returned ' + flowResponse.status }, 502);
+  const body = talentBody(await flowResponse.text(), version);
+  if (!body) return json({ error: 'The top talent flow sent something unexpected' }, 502);
+  talentCache = { at: Date.now(), body, version };
+  return jsonWithCors(body);
+}
+
 /* Keeps only TALENT_FIELDS from each candidate the flow sends. */
-function talentBody(text) {
+function talentBody(text, version) {
   let data;
   try { data = JSON.parse(text); } catch { return null; }
   const list = Array.isArray(data) ? data : (data && Array.isArray(data.candidates) ? data.candidates : null);
@@ -192,7 +259,7 @@ function talentBody(text) {
     }
     return out;
   }).filter(c => c.candidateId && c.currentTitle);
-  return JSON.stringify({ candidates });
+  return JSON.stringify({ version: version || null, candidates });
 }
 
 export default {
@@ -224,6 +291,10 @@ export default {
       return json({ error: 'Request is too large' }, 413);
     }
 
+    if (url.pathname === '/api/talent') {
+      return talentResponse(body, env);
+    }
+
     if (url.pathname === '/api/caption') {
       body = captionBody(body);
       if (!body) return json({ error: 'Expected a platform, an angle, and a job reference or a prompt' }, 400);
@@ -247,12 +318,8 @@ export default {
 
     // Pass the flow's response straight through: /api/jobs returns
     // { "jobs": [...] } and /api/caption returns { "reply": "..." }
-    // per ../FLOW_SPEC.md. /api/talent is filtered to TALENT_FIELDS first.
-    let data = await flowResponse.text();
-    if (url.pathname === '/api/talent') {
-      data = talentBody(data);
-      if (!data) return json({ error: 'The top talent flow sent something unexpected' }, 502);
-    }
+    // per ../FLOW_SPEC.md. (/api/talent is handled by talentResponse above.)
+    const data = await flowResponse.text();
     return new Response(data, {
       status: 200,
       headers: { 'Content-Type': 'application/json', ...corsHeaders() },

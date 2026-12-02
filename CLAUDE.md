@@ -142,6 +142,23 @@ Match `automation-finder/index.html`, the reference tool page.
   `ANGLES.talent`) with `TALENT_FACTS` (keep the candidate anonymous). The
   AI Builder wrapper also forbids identifying candidates. Posts invite
   employers to quote the candidate ID.
+- The Top Talent pool is kept for up to a day: in each browser's
+  localStorage (`fuseSocial.talent`, `TALENT_CACHE_MINUTES`) and in the
+  worker's memory (`TALENT_CACHE_MS`, shared by everyone). It refreshes by
+  itself when the pool changes: the "Get top talent" flow answers
+  `{ "mode": "version" }` with the list's latest Modified date
+  (FLOW_SPEC.md 5.6); the worker asks at most every 5 minutes
+  (`TALENT_VERSION_MS`) and reloads the full pool when it changes, and the
+  page checks the version before reusing its saved copy. If the flow can't
+  answer, the worker only re-asks every 6 hours (`TALENT_NO_VERSION_MS`) and
+  falls back to the one-day copy. The Refresh link sends `{ "fresh": true }`,
+  which skips both copies.
+- Long lists (jobs, top talent) show `LIST_PAGE` = 100 rows at a time with a
+  "Show more" button; search and filters cover every row.
+- Placed candidates and opt-outs aren't handled yet. Options noted 3 Dec
+  2026: filter on the planner's `inLatestExport` if the Bullhorn export drops
+  placed candidates, and/or a "Social posts: exclude" list of candidate IDs
+  that the flow skips.
 - Client testimonials show as "Soon" in the sidebar. SEEK reviews can't be
   collected automatically (SEEK terms, sections 7 and 9) or reused without
   SEEK's permission; the plan is a SharePoint "Testimonials" list of

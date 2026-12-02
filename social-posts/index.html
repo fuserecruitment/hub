@@ -159,6 +159,7 @@
   .row-title{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-weight:600;font-size:14px;}
   .row-meta{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
   .empty{padding:24px 8px;color:var(--ink-soft);font-size:14px;text-align:center;}
+  .jobs .more{padding:4px 0 8px;text-align:center;}
   .row-name{display:flex;gap:8px;align-items:flex-start;}
   .tick{
     flex-shrink:0;width:18px;height:18px;margin-top:1px;border:1.5px solid var(--line);border-radius:4px;background:var(--white);
@@ -418,10 +419,14 @@ const WORKER = 'https://fuse-social-posts.marketing-1b3.workers.dev';
 const JOBS_CACHE_MINUTES = 60;
 const MAX_PROMPT_CHARS = 15000;   // same limit as the worker
 const MAX_PICK = 5;               // most jobs in one roundup post
+const LIST_PAGE = 100;            // rows shown at a time in long lists ("Show more")
 const EXCERPT_CHARS = 1200;       // how much of each ad goes into a roundup prompt
 const BLOGS_CACHE_MINUTES = 60;
 const BLOG_PROMPT_CHARS = 9000;   // most of a blog post's text that goes into the prompt
-const TALENT_CACHE_MINUTES = 60;
+/* The Top Talent pool only changes when a new Bullhorn export is imported
+   into the planner, so each browser keeps it for a day (in localStorage, so
+   it survives closing the tab). "Refresh" fetches it fresh. */
+const TALENT_CACHE_MINUTES = 24 * 60;
 /* Top talent stays switched off (shown as "Soon") until its "Get top talent"
    flow and the worker's POWER_AUTOMATE_TALENT_URL secret are set up
    (FLOW_SPEC.md section 5). Change to true to switch it on. */
@@ -656,6 +661,7 @@ let BLOGS = [];
 let TALENT = [];
 const state = {
   type: 'jobs',        // 'jobs', 'blogs' or 'talent'
+  shown: LIST_PAGE,    // how many rows of the list are showing ("Show more" adds LIST_PAGE)
   talentId: null,      // the picked candidate
   talentLoaded: false,
   picked: [],          // ticked job ids, in the order they were ticked
@@ -770,7 +776,7 @@ function renderList() {
   $('count').textContent = count;
   if (!JOBS.length) { $('jobs').innerHTML = '<li class="empty">No live jobs found.</li>'; return; }
   if (!list.length) { $('jobs').innerHTML = '<li class="empty">No jobs match. Try a different search.</li>'; return; }
-  $('jobs').innerHTML = list.map(j => {
+  $('jobs').innerHTML = list.slice(0, state.shown).map(j => {
     const on = state.picked.includes(j.id);
     const tick = `<span class="tick" aria-hidden="true">${on ? '&#10003;' : ''}</span>`;
     return `
@@ -779,16 +785,24 @@ function renderList() {
       <div class="row-meta">${esc(j.location)}${j.workType ? ' &middot; ' + esc(j.workType) : ''}${j.salary ? ' &middot; ' + esc(j.salary) : ''}</div>
       <div class="row-meta">Posted ${esc(fmtDate(j.datePosted))} &middot; ${esc(j.id)}</div>
     </button></li>`;
-  }).join('');
+  }).join('') + showMoreRow(list.length);
 }
 
-['q', 'fState', 'fType', 'fCat', 'fTInd', 'fTState'].forEach(id => $(id).addEventListener('input', renderList));
+/* Long lists show LIST_PAGE rows at a time, with a "Show more" button.
+   Search and filters still look through everything. */
+function showMoreRow(total) {
+  if (total <= state.shown) return '';
+  return `<li class="more"><button type="button" class="btn secondary small" id="showMore">Show ${Math.min(LIST_PAGE, total - state.shown)} more (${state.shown} of ${total} shown)</button></li>`;
+}
+
+['q', 'fState', 'fType', 'fCat', 'fTInd', 'fTState'].forEach(id => $(id).addEventListener('input', () => { state.shown = LIST_PAGE; renderList(); }));
 $('refreshJobs').addEventListener('click', () => {
   if (state.type === 'blogs') loadBlogs(true);
   else if (state.type === 'talent') loadTalent(true);
   else loadJobs(true);
 });
 $('jobs').addEventListener('click', (e) => {
+  if (e.target.closest('#showMore')) { state.shown += LIST_PAGE; renderList(); return; }
   const b = e.target.closest('.job-row'); if (!b) return;
   if (state.type === 'blogs') { if (BLOGS.some(x => x.id === b.dataset.id)) selectBlog(b.dataset.id); return; }
   if (state.type === 'talent') { if (TALENT.some(x => x.id === b.dataset.id)) selectTalent(b.dataset.id); return; }
@@ -912,14 +926,25 @@ async function loadTalent(force) {
   let data = null;
   if (!force) {
     try {
-      const cached = JSON.parse(sessionStorage.getItem('fuseSocial.talent') || 'null');
+      const cached = JSON.parse(localStorage.getItem('fuseSocial.talent') || 'null');
       if (cached && Date.now() - cached.savedAt < TALENT_CACHE_MINUTES * 60000) data = cached.data;
     } catch (e) {}
+    // Is the saved copy still current? A quick check: the worker knows when
+    // the pool last changed (e.g. a new Bullhorn export). If the check fails
+    // or can't tell, the saved copy is used.
+    if (data && data.version) {
+      try {
+        const now = await post('/api/talent', { mode: 'version' });
+        if (now.version && now.version !== data.version) data = null;
+      } catch (e) {}
+    }
   }
   if (!data) {
     try {
-      data = await post('/api/talent', {});
-      try { sessionStorage.setItem('fuseSocial.talent', JSON.stringify({ savedAt: Date.now(), data })); } catch (e) {}
+      // fresh: true asks the worker to skip its own one-day copy too.
+      data = await post('/api/talent', force ? { fresh: true } : {});
+      try { localStorage.setItem('fuseSocial.talent', JSON.stringify({ savedAt: Date.now(), data })); }
+      catch (e) { try { localStorage.removeItem('fuseSocial.talent'); } catch (e2) {} } // too big to keep: just fetch next time
     } catch (err) {
       if (state.type !== 'talent') return;
       $('count').textContent = 'No candidates loaded';
@@ -954,11 +979,11 @@ function renderTalentList() {
   $('count').textContent = list.length === TALENT.length ? `${TALENT.length} candidates` : `${list.length} of ${TALENT.length} candidates`;
   if (!TALENT.length) { $('jobs').innerHTML = '<li class="empty">No candidates found in the Top Talent pool.</li>'; return; }
   if (!list.length) { $('jobs').innerHTML = '<li class="empty">No candidates match. Try a different search.</li>'; return; }
-  $('jobs').innerHTML = list.map(c => `
+  $('jobs').innerHTML = list.slice(0, state.shown).map(c => `
     <li><button type="button" class="job-row${c.id === state.talentId ? ' selected' : ''}" data-id="${esc(c.id)}" aria-pressed="${c.id === state.talentId}">
       <div class="row-title"><span>${esc(c.title)}</span>${c.status ? `<span class="pill">${esc(c.status)}</span>` : ''}</div>
       <div class="row-meta">${[c.location, c.industry].filter(Boolean).map(esc).join(' &middot; ')}${c.location || c.industry ? ' &middot; ' : ''}ID ${esc(c.id)}</div>
-    </button></li>`).join('');
+    </button></li>`).join('') + showMoreRow(list.length);
 }
 
 function selectTalent(id) {
@@ -1006,6 +1031,7 @@ function setType(type) {
   $('fTInd').hidden = type !== 'talent';
   $('fTState').hidden = type !== 'talent';
   $('q').value = '';
+  state.shown = LIST_PAGE;
   setEdited(false);
   clearDrafts();
   if (type === 'blogs' && !state.blogsLoaded) loadBlogs(false);

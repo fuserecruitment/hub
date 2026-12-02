@@ -44,7 +44,10 @@ wrangler deploy
 ## What the worker lets through
 
 - `/api/jobs`: nothing from the page. It always sends the flow an empty `{}`.
-- `/api/talent`: nothing from the page. From the flow's reply it keeps only
+- `/api/talent`: only `{ "mode": "version" }` (is the page's saved copy
+  current?) or `{ "fresh": true }` (the Refresh link) from the page. The
+  worker keeps one copy of the pool and reloads it when the flow's version
+  answer changes, or after a day. From the flow's reply it keeps only
   `TALENT_FIELDS` (candidate ID, title, state, industry, skills, key points,
   blurb, pool status, date added) for each candidate, so names and contact
   details never reach the browser.
