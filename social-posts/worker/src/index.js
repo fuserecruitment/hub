@@ -8,10 +8,10 @@
                    -> POWER_AUTOMATE_JOBS_URL    (../FLOW_SPEC.md, flow 2)
      /api/caption  AI caption drafts for the prompt the page sends
                    -> POWER_AUTOMATE_CAPTION_URL (../FLOW_SPEC.md, flow 3)
-     /api/blogs    The most recent blog posts, read straight from the public
-                   feed on fuserecruitment.com (no flow or secret needed).
-                   Kept for an hour, so the website is read at most about
-                   once an hour, however many people use the tool.
+     /api/blogs    Blog posts, read straight from the public feed on
+                   fuserecruitment.com (no flow or secret needed), 30 at a
+                   time: { "page": 1 } is the newest 30, { "page": 2 } the
+                   next 30, and so on. Each batch is kept for an hour.
      /api/talent   Top talent candidates from the planner's Candidate Pool
                    list, without names or contact details
                    -> POWER_AUTOMATE_TALENT_URL  (../FLOW_SPEC.md, flow 4)
@@ -60,12 +60,17 @@ const JOB_ID = /^BH-\d{1,10}$/;
 const MAX_PROMPT_CHARS = 15000;
 const MAX_BODY_BYTES = 20000;
 
-/* Blog feed: WordPress shows 5 posts per feed page. */
+/* Blog feed: WordPress shows 5 posts per feed page. The page asks for
+   batches: batch 1 is feed pages 1 to 6 (the newest 30 posts), batch 2 is
+   pages 7 to 12, and so on, so all ~420 posts can be reached without
+   reading the whole feed at once (Cloudflare's free plan allows about 50
+   requests per visit). */
 const FEED_URL = 'https://www.fuserecruitment.com/feed/';
-const FEED_PAGES = 4;               // 4 pages = the 20 most recent posts
+const FEED_PAGES_PER_BATCH = 6;     // 6 pages x 5 posts = 30 posts a batch
+const MAX_BLOG_BATCH = 40;          // enough for 1,200 posts
 const BLOG_TEXT_CHARS = 9000;       // most of each post's text to pass on
 const BLOG_CACHE_MS = 60 * 60 * 1000;
-let blogCache = { at: 0, body: null };
+const blogCache = new Map();        // batch number -> { at, body }
 
 function corsHeaders() {
   return {
@@ -164,32 +169,50 @@ function parseFeed(xml) {
   }).filter(b => b.title && b.url);
 }
 
-async function blogsResponse() {
-  if (blogCache.body && Date.now() - blogCache.at < BLOG_CACHE_MS) {
-    return new Response(blogCache.body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
+/* Reads one feed page. Returns its posts, [] past the last page, or null
+   if the feed couldn't be read. */
+async function feedPage(page) {
+  try {
+    const res = await fetch(page === 1 ? FEED_URL : FEED_URL + '?paged=' + page, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Fuse Hub social post generator)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
+    });
+    if (res.status === 404) return [];
+    if (!res.ok) return null;
+    return parseFeed(await res.text());
+  } catch {
+    return null;
   }
+}
+
+async function blogsResponse(requestText) {
+  let ask = {};
+  try { ask = JSON.parse(requestText || '{}') || {}; } catch {}
+  const batch = Math.min(Math.max(parseInt(ask.page, 10) || 1, 1), MAX_BLOG_BATCH);
+
+  const cached = blogCache.get(batch);
+  if (cached && Date.now() - cached.at < BLOG_CACHE_MS) {
+    return new Response(cached.body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
+  }
+
+  // Read the batch's feed pages side by side.
+  const first = (batch - 1) * FEED_PAGES_PER_BATCH + 1;
+  const pages = await Promise.all(Array.from({ length: FEED_PAGES_PER_BATCH }, (_, i) => feedPage(first + i)));
+  if (pages[0] === null) return json({ error: 'Failed to read the blog feed' }, 502);
+
   const blogs = [];
   const seen = new Set();
-  for (let page = 1; page <= FEED_PAGES; page++) {
-    let res;
-    try {
-      res = await fetch(page === 1 ? FEED_URL : FEED_URL + '?paged=' + page, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (Fuse Hub social post generator)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
-      });
-    } catch {
-      if (page === 1) return json({ error: 'Failed to reach the blog feed' }, 502);
-      break;
-    }
-    if (!res.ok) {
-      if (page === 1) return json({ error: 'Blog feed returned ' + res.status }, 502);
-      break; // fewer pages than expected: use what we have
-    }
-    for (const b of parseFeed(await res.text())) {
+  let more = true;
+  for (const posts of pages) {
+    if (!posts || !posts.length) { more = false; break; } // past the end (or a page failed): stop here
+    for (const b of posts) {
       if (!seen.has(b.id)) { seen.add(b.id); blogs.push(b); }
     }
+    if (posts.length < 5) { more = false; break; }        // a short page is the last one
   }
-  const body = JSON.stringify({ fetchedAt: new Date().toISOString(), blogs });
-  blogCache = { at: Date.now(), body };
+  if (batch >= MAX_BLOG_BATCH) more = false;
+
+  const body = JSON.stringify({ fetchedAt: new Date().toISOString(), page: batch, more, blogs });
+  blogCache.set(batch, { at: Date.now(), body });
   return new Response(body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
 }
 
@@ -270,7 +293,9 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/api/blogs' && request.method === 'POST') {
-      return blogsResponse();
+      let ask = '';
+      try { ask = (await request.text()).slice(0, 200); } catch {}
+      return blogsResponse(ask);
     }
 
     const secret = ROUTES[url.pathname];

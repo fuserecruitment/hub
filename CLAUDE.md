@@ -72,7 +72,7 @@ Match `automation-finder/index.html`, the reference tool page.
 | `journeys/` | One page: candidate and sales contact journeys as flowcharts (steps, hand-offs, recommendations, active automations by stage with "Might need update" flags) | Same worker and flow as Automation Finder, request body includes `"mode": "register"` |
 | `present-feedback/` | Static report on the Present survey (Sept 2026) | None (static) |
 | `candidate-emails/` | Static audit of the Active and Passive candidate email workflows (Oct 2026): click rates, proposed per-stage flows, content to create | None (static, data baked into the page) |
-| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post) a recent blog post, a Top Talent candidate or a pasted-in client testimonial, get two AI caption drafts with a button to post each one (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). Top talent: "Get top talent" flow (a copy of the planner's getAllCandidates flow) → planner's Candidate Pool list, via `/api/talent`. See `social-posts/FLOW_SPEC.md` |
+| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post), a blog post, a Top Talent candidate (or up to 10 for a roundup) or a pasted-in client testimonial, get two AI caption drafts with a button to post each one (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). Top talent: "Get top talent" flow (a copy of the planner's getAllCandidates flow) → planner's Candidate Pool list, via `/api/talent`. See `social-posts/FLOW_SPEC.md` |
 | `shared/` | Code used by more than one tool (no page of its own) | None |
 
 ### Social Post Generator (`social-posts/`)
@@ -112,11 +112,18 @@ Match `automation-finder/index.html`, the reference tool page.
   and the --- OUTPUT section) is shared by both prompts. Ticked rows use the
   `ticked` class; don't reuse `picked`, which is the "Your jobs" list.
 - **Blog posts** post type (sidebar `data-type="blogs"`, `setType()`): pick
-  one of the 20 most recent posts. The worker's `/api/blogs` route reads 4
-  pages of https://www.fuserecruitment.com/feed/ (5 posts each) itself, with
-  no flow or secret, tidies them to `{id,title,url,date,categories,author,
-  summary,text}` and keeps them in memory for an hour; the page keeps them in
-  sessionStorage for an hour too. Blog posts are public, so this is fine to
+  one post. The site has about 420 posts (Dec 2026) and the feed gives 5 per
+  page, so they load 30 at a time: `/api/blogs` takes `{ "page": n }` and
+  reads feed pages `(n-1)*6+1` to `n*6` of
+  https://www.fuserecruitment.com/feed/ side by side (`FEED_PAGES_PER_BATCH`,
+  up to `MAX_BLOG_BATCH`; well under Cloudflare's ~50 requests per visit),
+  with no flow or secret. It tidies them to `{id,title,url,date,categories,
+  author,summary,text}`, returns `{ page, more, blogs }` and keeps each batch
+  in memory for an hour. The page shows the newest 30 with a "Load 30 older
+  posts" button (`loadOlderBlogs()`), and keeps everything loaded in
+  sessionStorage for an hour. Search and the category filter only cover
+  loaded posts (the list says so); the website's own search feed returned
+  nothing when tested, so it isn't used. Blog posts are public, so this is fine to
   fetch directly, unlike job data. The prompt is `BLOG_PROMPT_TEMPLATE`
   (wording in `PLATFORMS.blog` / `ANGLES.blog`, same keys; post text cut to
   `BLOG_PROMPT_CHARS` = 9,000) and shares `WRITING_RULES` and `OUTPUT_RULES`
@@ -129,9 +136,14 @@ Match `automation-finder/index.html`, the reference tool page.
   talent" flow and `POWER_AUTOMATE_TALENT_URL` secret were set up (about
   1,240 candidates; the planner's Skills column is empty and Industry is
   mostly blank, and every blurb is rich text that `blurbText()` turns into
-  "- " dot points). Pick one candidate from
-  the Top Talent Campaign Planner's Candidate Pool (Bullhorn Top Talent
-  export). Source: the "Get top talent" flow (FLOW_SPEC.md section 5), a
+  "- " dot points). Tick candidates from the Top Talent Campaign Planner's
+  Candidate Pool (Bullhorn Top Talent export), like jobs: one is a single
+  post (details card, `TALENT_PROMPT_TEMPLATE`); two to `MAX_TALENT_PICK` = 10
+  (as in the Top Talent emails) is a roundup ("Your candidates" card,
+  `#talentPicked`, optional theme, `TALENT_MULTI_PROMPT_TEMPLATE`, wording in
+  `PLATFORMS.talentMulti` / `ANGLES.talentMulti`, each blurb cut to
+  `TALENT_EXCERPT_CHARS` = 900, about 11,500 characters for 10).
+  `state.talentPicked` holds the ticked IDs. Source: the "Get top talent" flow (FLOW_SPEC.md section 5), a
   copy of the planner's `getAllCandidates` flow that sends only pool members
   and only safe fields; the planner itself is never edited from here. The
   worker's `/api/talent` keeps only `TALENT_FIELDS` (candidateId,

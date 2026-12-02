@@ -51,8 +51,9 @@ wrangler deploy
   `TALENT_FIELDS` (candidate ID, title, state, industry, skills, key points,
   blurb, pool status, date added) for each candidate, so names and contact
   details never reach the browser.
-- `/api/blogs`: nothing from the page. It reads 4 pages of the public blog
-  feed (20 posts) and keeps the result for an hour.
+- `/api/blogs`: only `{ "page": n }` from the page. It reads that batch of
+  6 feed pages (30 posts) of the public blog feed and keeps each batch for
+  an hour.
 - `/api/caption`: only a job reference (`BH-` and digits, optional: blog
   posts have none, but then a prompt is required), a platform
   (`linkedin`, `instagram`, `facebook`), an angle (`straight`, `growth`,
