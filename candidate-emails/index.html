@@ -71,6 +71,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .mast h1 em { font-style: normal; color: var(--accent); }
 .mast p { margin: 0; color: var(--band-muted); font-size: 17px; max-width: 62ch; }
 
+main .lede { display: none; }
 main { display: grid; gap: 40px; padding-block: 36px 56px; min-width: 0; }
 section { scroll-margin-top: 16px; }
 
@@ -547,9 +548,6 @@ table.board td small { display: block; color: var(--ink-muted); }
       <label>Sections</label>
       <nav class="side" aria-label="Sections">
   <ol>
-    <li><a href="#s-short">In short</a></li>
-    <li><a href="#s-today">What happens today</a></li>
-    <li><a href="#s-want">What we want</a></li>
     <li><a href="#s-stages">Each stage's emails</a></li>
     <li id="side-stages"></li>
     <li><a href="#s-change">What changes</a></li>
@@ -576,47 +574,14 @@ table.board td small { display: block; color: var(--ink-muted); }
       <div class="pill">Updated 2 Dec 2026</div>
     </div>
     <h1>Candidate emails: <em>what happens now, and what we want to happen</em></h1>
-    <p>A plain-English summary of the Active and Passive candidate workflows, the emails around them, and the journey-based flows that will replace them. All the detail and evidence is at the bottom.</p>
   </div>
 </header>
 
 <div class="wrap">
 <main>
 
-  <section id="s-short" aria-labelledby="short">
-    <div class="head"><p class="eyebrow">In short</p><h2 id="short">The whole thing in four cards</h2></div>
-    <div class="story">
-      <div class="card"><span class="k">Today</span><h3>Two long, timed sequences</h3><p>Active sends the same 27 emails over about 25 weeks to everyone set to Active, whatever is happening with their applications. Passive sends an email every 3 weeks to about 400,000 people, whether they read them or not.</p></div>
-      <div class="card bad"><span class="k">Around them</span><h3>Other emails don't line up</h3><p>Screener, welcome, shortlist, rejection and placement messages come from separate automations. In the first hour after applying, someone can get 4 messages and be asked to do 3 different things.</p></div>
-      <div class="card bad"><span class="k">The numbers</span><h3>Help with the next step works; long drips fade</h3><p>The most-clicked emails are practical how-tos for what the candidate is doing right now. Clicks per email fall 95% between Day 2 and Day 173.</p></div>
-      <div class="card good"><span class="k">What we want</span><h3>Emails that follow the candidate</h3><p>Short flows that start when something happens in Bullhorn (applied, interview, offer, placed), Passive in four tiers by how engaged people are, and one automation for each status change.</p></div>
-    </div>
-  </section>
 
-  <section id="s-today" aria-labelledby="today">
-    <div class="head"><p class="eyebrow">What happens today</p><h2 id="today">One path for everyone</h2></div>
-    <div class="jline">
-      <div class="box"><b>Applies, or is added by a recruiter</b><span>New candidates start as New Lead</span></div><span class="arr" aria-hidden="true">→</span>
-      <div class="box"><b>Welcome</b><span>Applicants only, 1 hour later. Sets them to Active</span></div><span class="arr" aria-hidden="true">→</span>
-      <div class="box warn"><b>Active</b><span>27 emails over 25 weeks, the same for everyone</span></div><span class="arr" aria-hidden="true">→</span>
-      <div class="box warn"><b>Passive</b><span>An email every 3 weeks, with no end</span></div>
-    </div>
-    <p class="jnote">Alongside: the screener, shortlist and rejection emails (8 automations) while they apply, and the on-hire and permanent placement series once they're placed.</p>
-    <div class="panel"><h3 class="ph">What's not working</h3><ol class="plain">
-      <li><b>Everyone in Active gets the same emails,</b> whether they've just registered, are interviewing or are about to start a job.</li>
-      <li><b>The longer it runs, the less it's read:</b> 144 clicks per 1,000 emails on Day 2, 7.6 by Day 173.</li>
-      <li><b>The same articles go out two or three times,</b> and repeats get a fraction of the clicks (47 per 1,000 the first time, 3 the third).</li>
-      <li><b>Passive treats 400,000 people the same,</b> including people who haven't opened anything in years.</li>
-      <li><b>Too much at once when someone applies:</b> the screener text and email, then the welcome email and text, asking for an audio screening, a registration chatbot and a questionnaire.</li>
-      <li><b>Some things are broken:</b> 28,118 candidates are stuck at an empty email in Active; Passive candidates who apply aren't moved back to Active (that automation has been paused since June); the most-sent rejection email has no link (25,306 sent, 0 clicks).</li>
-      <li><b>Placements drop out:</b> 87% of on-hire placements leave the placement series early and nothing picks them up.</li>
-    </ol></div>
-  </section>
 
-  <section id="s-want" aria-labelledby="want">
-    <div class="head"><p class="eyebrow">What we want to happen</p><h2 id="want">A short flow for each stage of the journey</h2><p class="lede">Each flow starts when something happens in Bullhorn and hands the candidate on when the next thing happens. Anyone who stops looking moves to Passive; anyone in Passive who applies or says they're looking comes back. Click a stage to see its emails below.</p></div>
-    <div class="jline" id="wantline"></div>
-  </section>
 
   <section id="s-stages" aria-labelledby="stages">
     <div class="head"><p class="eyebrow">What we want, step by step</p><h2 id="stages">Each stage's emails</h2><p class="lede">Pick a stage to see its steps. Each one shows whether we already send it, have the article but don't email it yet, or recommend adding something new. Each stage starts from a Bullhorn event and ends by handing the candidate to the next stage. Steps reuse the best existing emails where they fit, add articles already on the Fuse blog that no email uses, and mark where new content is needed. Placed has two flows, on-hire and permanent, built on the two placement series running today. Not looking (Passive) has no event to react to, so it's split into four tiers by when people last clicked or opened an email, as the project brief sets out: the more engaged people are, the more often they hear from Fuse. Check-ins move people back into the journey.</p></div>
@@ -663,7 +628,7 @@ table.board td small { display: block; color: var(--ink-muted); }
   </section>
 
   <section id="s-build" aria-labelledby="build">
-    <div class="head"><p class="eyebrow">What we'll build</p><h2 id="build">The automations</h2><p class="lede">Names follow <b>CAND | stage code | name | version</b>, for example <b>CAND | 2-APP | Applied | v1</b>, so they sort in journey order.</p></div>
+    <div class="head"><p class="eyebrow">What we'll build</p><h2 id="build">The automations</h2><p class="jnote">Names follow <b>CAND | stage code | name | version</b>, for example <b>CAND | 2-APP | Applied | v1</b>, so they sort in journey order.</p></div>
     <div class="tablewrap"><table class="bld"><thead><tr><th>Automation</th><th>Record type</th><th>Starts when</th><th>Replaces</th></tr></thead><tbody>
       <tr><td>CAND | 1-REG | New & registered</td><td>Candidate</td><td>Status set to Active; waits if they're still in Welcome</td><td>Active Candidate FY25 (80666)</td></tr>
       <tr><td>CAND | 2-APP | Applied</td><td>Submission</td><td>Submission is New Lead or Client Submission; re-entry after 90 days</td><td>Part of 80666</td></tr>
@@ -679,7 +644,7 @@ table.board td small { display: block; color: var(--ink-muted); }
   </section>
 
   <section id="s-detail" aria-labelledby="detail">
-    <div class="head"><p class="eyebrow">Detail and evidence</p><h2 id="detail">Everything behind the summary</h2><p class="lede">Open any section for the full detail.</p></div>
+    <div class="head"><p class="eyebrow">Detail and evidence</p><h2 id="detail">Everything behind the summary</h2></div>
     <div class="evlist">
     <details class="ev" id="d-trans"><summary><span>Transactional emails<small>Screener, shortlist, rejection, welcome and placement emails: what they say and how they do</small></span></summary>
   <section id="s-trans" aria-labelledby="trans">
@@ -1603,10 +1568,6 @@ document.addEventListener("click", ev => {
 });
 if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) { openDetail(t); setTimeout(() => t.scrollIntoView(), 0); } }
 const firstSentence = s => s.split(/(?<=\.)\s/)[0];
-document.getElementById("wantline").innerHTML = DATA.stages.filter(s => s.key !== "passive").map((s, i, arr) =>
-  `<button class="box" data-stage="${s.key}"><b>${esc(s.name)}</b><span>${esc(firstSentence(FLOWS[s.key].trigger).replace(/\.$/, ""))}</span></button>${i < arr.length - 1 ? '<span class="arr" aria-hidden="true">→</span>' : ""}`).join("")
-  + `<button class="box" data-stage="passive" style="flex-basis:100%"><b>${esc(STAGENAME.passive)}</b><span>Anyone who stops looking, at any stage. Four tiers by how recently they clicked or opened an email.</span></button>`;
-document.getElementById("wantline").addEventListener("click", ev => { const b = ev.target.closest("button[data-stage]"); if (b) pickStage(b.dataset.stage, true); });
 </script>
 </div>
 </div>
