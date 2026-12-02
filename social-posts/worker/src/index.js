@@ -169,19 +169,27 @@ function parseFeed(xml) {
   }).filter(b => b.title && b.url);
 }
 
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
 /* Reads one feed page. Returns its posts, [] past the last page, or null
-   if the feed couldn't be read. */
+   if the feed couldn't be read. The website turns some requests away when
+   several arrive together from Cloudflare, so a failed page is tried again
+   (up to 3 times, with a short pause). */
 async function feedPage(page) {
-  try {
-    const res = await fetch(page === 1 ? FEED_URL : FEED_URL + '?paged=' + page, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Fuse Hub social post generator)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
-    });
-    if (res.status === 404) return [];
-    if (!res.ok) return null;
-    return parseFeed(await res.text());
-  } catch {
-    return null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(page === 1 ? FEED_URL : FEED_URL + '?paged=' + page, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Fuse Hub social post generator)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
+      });
+      if (res.status === 404) return [];
+      if (res.ok) {
+        const posts = parseFeed(await res.text());
+        if (posts.length) return posts;
+      }
+    } catch {}
+    if (attempt < 3) await sleep(600 * attempt);
   }
+  return null;
 }
 
 async function blogsResponse(requestText) {
@@ -194,20 +202,21 @@ async function blogsResponse(requestText) {
     return new Response(cached.body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
   }
 
-  // Read the batch's feed pages side by side.
+  // Read the batch's feed pages one after another (the website turns away
+  // bursts of requests). If a page still fails after its retries, give up on
+  // the whole batch rather than save a short one; the page can try again.
   const first = (batch - 1) * FEED_PAGES_PER_BATCH + 1;
-  const pages = await Promise.all(Array.from({ length: FEED_PAGES_PER_BATCH }, (_, i) => feedPage(first + i)));
-  if (pages[0] === null) return json({ error: 'Failed to read the blog feed' }, 502);
-
   const blogs = [];
   const seen = new Set();
   let more = true;
-  for (const posts of pages) {
-    if (!posts || !posts.length) { more = false; break; } // past the end (or a page failed): stop here
+  for (let i = 0; i < FEED_PAGES_PER_BATCH; i++) {
+    const posts = await feedPage(first + i);
+    if (posts === null) return json({ error: 'Failed to read the blog feed. Try again in a minute.' }, 502);
+    if (!posts.length) { more = false; break; }         // past the last page
     for (const b of posts) {
       if (!seen.has(b.id)) { seen.add(b.id); blogs.push(b); }
     }
-    if (posts.length < 5) { more = false; break; }        // a short page is the last one
+    if (posts.length < 5) { more = false; break; }      // a short page is the last one
   }
   if (batch >= MAX_BLOG_BATCH) more = false;
 

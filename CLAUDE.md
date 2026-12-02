@@ -115,8 +115,11 @@ Match `automation-finder/index.html`, the reference tool page.
   one post. The site has about 420 posts (Dec 2026) and the feed gives 5 per
   page, so they load 30 at a time: `/api/blogs` takes `{ "page": n }` and
   reads feed pages `(n-1)*6+1` to `n*6` of
-  https://www.fuserecruitment.com/feed/ side by side (`FEED_PAGES_PER_BATCH`,
-  up to `MAX_BLOG_BATCH`; well under Cloudflare's ~50 requests per visit),
+  https://www.fuserecruitment.com/feed/ one after another
+  (`FEED_PAGES_PER_BATCH`, up to `MAX_BLOG_BATCH`; well under Cloudflare's
+  ~50 requests per visit). Not side by side: the website turned away bursts
+  from Cloudflare (tested 3 Dec 2026), so each page is retried up to 3 times
+  and a batch with a failed page returns an error instead of a short batch,
   with no flow or secret. It tidies them to `{id,title,url,date,categories,
   author,summary,text}`, returns `{ page, more, blogs }` and keeps each batch
   in memory for an hour. The page shows the newest 30 with a "Load 30 older
