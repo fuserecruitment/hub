@@ -72,7 +72,7 @@ Match `automation-finder/index.html`, the reference tool page.
 | `journeys/` | One page: candidate and sales contact journeys as flowcharts (steps, hand-offs, recommendations, active automations by stage with "Might need update" flags) | Same worker and flow as Automation Finder, request body includes `"mode": "register"` |
 | `present-feedback/` | Static report on the Present survey (Sept 2026) | None (static) |
 | `candidate-emails/` | Static audit of the Active and Passive candidate email workflows (Oct 2026): click rates, proposed per-stage flows, content to create | None (static, data baked into the page) |
-| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post), get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). See `social-posts/FLOW_SPEC.md` |
+| `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post) or a recent blog post, get two AI caption drafts (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). See `social-posts/FLOW_SPEC.md` |
 | `shared/` | Code used by more than one tool (no page of its own) | None |
 
 ### Social Post Generator (`social-posts/`)
@@ -111,7 +111,19 @@ Match `automation-finder/index.html`, the reference tool page.
   first ticked job; the flow only uses `prompt`. `STYLE_RULES` (style rules
   and the --- OUTPUT section) is shared by both prompts. Ticked rows use the
   `ticked` class; don't reuse `picked`, which is the "Your jobs" list.
-- Other post types (top talent, testimonials, blogs) show as "Soon" in the
+- **Blog posts** post type (sidebar `data-type="blogs"`, `setType()`): pick
+  one of the 20 most recent posts. The worker's `/api/blogs` route reads 4
+  pages of https://www.fuserecruitment.com/feed/ (5 posts each) itself, with
+  no flow or secret, tidies them to `{id,title,url,date,categories,author,
+  summary,text}` and keeps them in memory for an hour; the page keeps them in
+  sessionStorage for an hour too. Blog posts are public, so this is fine to
+  fetch directly, unlike job data. The prompt is `BLOG_PROMPT_TEMPLATE`
+  (wording in `PLATFORMS.blog` / `ANGLES.blog`, same keys; post text cut to
+  `BLOG_PROMPT_CHARS` = 9,000) and shares `WRITING_RULES` and `OUTPUT_RULES`
+  with the job prompts, with `BLOG_FACTS` in place of `JOB_FACTS`.
+  `/api/caption` is sent with no `jobId` for blogs; the worker accepts that
+  as long as there's a prompt.
+- Other post types (top talent, testimonials) show as "Soon" in the
   sidebar. Images come later, once the post templates are
   designed; photos will come from a SharePoint folder.
 

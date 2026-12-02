@@ -9,6 +9,7 @@ as a secret so it never has to be committed to this public repo.
 |---|---|---|---|
 | `/api/jobs` | Loading the live jobs | `POWER_AUTOMATE_JOBS_URL` | Flow 2 in `../FLOW_SPEC.md` |
 | `/api/caption` | "Write my captions" | `POWER_AUTOMATE_CAPTION_URL` | Flow 3 in `../FLOW_SPEC.md` |
+| `/api/blogs` | Loading recent blog posts | None | None: the worker reads the public blog feed on fuserecruitment.com itself, and keeps it for an hour |
 
 Build the flows first (`../FLOW_SPEC.md`), so you have their URLs to paste in.
 
@@ -41,7 +42,10 @@ wrangler deploy
 ## What the worker lets through
 
 - `/api/jobs`: nothing from the page. It always sends the flow an empty `{}`.
-- `/api/caption`: only a job reference (`BH-` and digits), a platform
+- `/api/blogs`: nothing from the page. It reads 4 pages of the public blog
+  feed (20 posts) and keeps the result for an hour.
+- `/api/caption`: only a job reference (`BH-` and digits, optional: blog
+  posts have none, but then a prompt is required), a platform
   (`linkedin`, `instagram`, `facebook`), an angle (`straight`, `growth`,
   `culture`, `urgent`), name, role and notes cut to 80, 80 and 300
   characters, and the prompt from the page (which each person can edit)

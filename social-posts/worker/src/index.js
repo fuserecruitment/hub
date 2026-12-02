@@ -6,8 +6,12 @@
    Routes:
      /api/jobs     The live jobs from the SharePoint Jobs list
                    -> POWER_AUTOMATE_JOBS_URL    (../FLOW_SPEC.md, flow 2)
-     /api/caption  Two AI caption drafts for one job
+     /api/caption  AI caption drafts for the prompt the page sends
                    -> POWER_AUTOMATE_CAPTION_URL (../FLOW_SPEC.md, flow 3)
+     /api/blogs    The most recent blog posts, read straight from the public
+                   feed on fuserecruitment.com (no flow or secret needed).
+                   Kept for an hour, so the website is read at most about
+                   once an hour, however many people use the tool.
 
    Set the flow URLs as secrets (never commit them):
      wrangler secret put POWER_AUTOMATE_JOBS_URL
@@ -22,12 +26,19 @@ const ROUTES = {
   '/api/caption': 'POWER_AUTOMATE_CAPTION_URL',
 };
 
-/* Must match PLATFORMS and ANGLES in ../index.html. */
+/* Must match the platform and angle keys in ../index.html. */
 const PLATFORMS = ['linkedin', 'instagram', 'facebook'];
 const ANGLES = ['straight', 'growth', 'culture', 'urgent'];
 const JOB_ID = /^BH-\d{1,10}$/;
 const MAX_PROMPT_CHARS = 15000;
 const MAX_BODY_BYTES = 20000;
+
+/* Blog feed: WordPress shows 5 posts per feed page. */
+const FEED_URL = 'https://www.fuserecruitment.com/feed/';
+const FEED_PAGES = 4;               // 4 pages = the 20 most recent posts
+const BLOG_TEXT_CHARS = 9000;       // most of each post's text to pass on
+const BLOG_CACHE_MS = 60 * 60 * 1000;
+let blogCache = { at: 0, body: null };
 
 function corsHeaders() {
   return {
@@ -48,10 +59,11 @@ function shortText(value, max) {
   return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
-/* Only pass a caption request on if it names a real job reference and a
-   known platform and angle, and rebuild the body so nothing else gets
+/* Only pass a caption request on if it has a known platform and angle, and
+   (for jobs) a real job reference, and rebuild the body so nothing else gets
    through. `prompt` is the (possibly edited) prompt from the page's
-   "See or edit the prompt" box, kept to MAX_PROMPT_CHARS. */
+   "See or edit the prompt" box, kept to MAX_PROMPT_CHARS. Blog posts have no
+   job reference, so they must send a prompt. */
 function captionBody(text) {
   let data;
   try { data = JSON.parse(text); } catch { return null; }
@@ -59,7 +71,10 @@ function captionBody(text) {
   const jobId = String(data.jobId || '').trim().toUpperCase();
   const platform = String(data.platform || '').trim();
   const angle = String(data.angle || '').trim();
-  if (!JOB_ID.test(jobId) || !PLATFORMS.includes(platform) || !ANGLES.includes(angle)) return null;
+  const prompt = String(data.prompt || '').trim().slice(0, MAX_PROMPT_CHARS);
+  if (jobId && !JOB_ID.test(jobId)) return null;
+  if (!jobId && !prompt) return null;
+  if (!PLATFORMS.includes(platform) || !ANGLES.includes(angle)) return null;
   return JSON.stringify({
     jobId,
     platform,
@@ -67,8 +82,88 @@ function captionBody(text) {
     name: shortText(data.name, 80),
     role: shortText(data.role, 80),
     notes: shortText(data.notes, 300),
-    prompt: String(data.prompt || '').trim().slice(0, MAX_PROMPT_CHARS),
+    prompt,
   });
+}
+
+/* ---------- Blog feed ---------- */
+
+function decodeEntities(s) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '...', ndash: '-', mdash: '-', rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"' };
+  return String(s || '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+);/gi, (m, n) => (n.toLowerCase() in named ? named[n.toLowerCase()] : m));
+}
+
+function stripCdata(s) {
+  return String(s || '').replace(/^\s*<!\[CDATA\[/, '').replace(/\]\]>\s*$/, '');
+}
+
+function htmlToText(s) {
+  return decodeEntities(String(s || '')
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<\/(p|div|h[1-6]|li|ul|ol|blockquote)>|<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ''))
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n\s*\n+/g, '\n\n')
+    .split('\n').map(l => l.trim()).join('\n')
+    .trim();
+}
+
+function tag(item, name) {
+  const m = item.match(new RegExp('<' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + name + '>'));
+  return m ? stripCdata(m[1]) : '';
+}
+
+function parseFeed(xml) {
+  return (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map(item => {
+    const url = tag(item, 'link').trim();
+    const published = new Date(tag(item, 'pubDate'));
+    // The feed's author is the website account, often an email address
+    // (e.g. the marketing inbox). Only pass on real names.
+    const author = htmlToText(tag(item, 'dc:creator'));
+    return {
+      id: tag(item, 'guid').trim() || url,
+      title: htmlToText(tag(item, 'title')),
+      url,
+      date: isNaN(published) ? '' : published.toISOString().slice(0, 10),
+      categories: (item.match(/<category>[\s\S]*?<\/category>/g) || []).map(c => htmlToText(stripCdata(c.replace(/<\/?category>/g, '')))),
+      author: author.includes('@') ? '' : author,
+      summary: htmlToText(tag(item, 'description')).replace(/\s*The post .* appeared first on .*$/s, '').trim(),
+      text: htmlToText(tag(item, 'content:encoded')).slice(0, BLOG_TEXT_CHARS),
+    };
+  }).filter(b => b.title && b.url);
+}
+
+async function blogsResponse() {
+  if (blogCache.body && Date.now() - blogCache.at < BLOG_CACHE_MS) {
+    return new Response(blogCache.body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
+  }
+  const blogs = [];
+  const seen = new Set();
+  for (let page = 1; page <= FEED_PAGES; page++) {
+    let res;
+    try {
+      res = await fetch(page === 1 ? FEED_URL : FEED_URL + '?paged=' + page, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Fuse Hub social post generator)', 'Accept': 'application/rss+xml, application/xml, text/xml' },
+      });
+    } catch {
+      if (page === 1) return json({ error: 'Failed to reach the blog feed' }, 502);
+      break;
+    }
+    if (!res.ok) {
+      if (page === 1) return json({ error: 'Blog feed returned ' + res.status }, 502);
+      break; // fewer pages than expected: use what we have
+    }
+    for (const b of parseFeed(await res.text())) {
+      if (!seen.has(b.id)) { seen.add(b.id); blogs.push(b); }
+    }
+  }
+  const body = JSON.stringify({ fetchedAt: new Date().toISOString(), blogs });
+  blogCache = { at: Date.now(), body };
+  return new Response(body, { headers: { 'Content-Type': 'application/json', ...corsHeaders() } });
 }
 
 export default {
@@ -78,6 +173,10 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === '/api/blogs' && request.method === 'POST') {
+      return blogsResponse();
+    }
+
     const secret = ROUTES[url.pathname];
     if (!secret || request.method !== 'POST') {
       return json({ error: 'Not found' }, 404);
@@ -98,7 +197,7 @@ export default {
 
     if (url.pathname === '/api/caption') {
       body = captionBody(body);
-      if (!body) return json({ error: 'Expected a job reference, platform and angle' }, 400);
+      if (!body) return json({ error: 'Expected a platform, an angle, and a job reference or a prompt' }, 400);
     } else {
       body = '{}';
     }
