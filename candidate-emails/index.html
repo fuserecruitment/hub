@@ -410,6 +410,55 @@ table.trans p.says { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid
 table.trans td:nth-child(3) { min-width: 300px; }
 table.trans tr.tflag td:last-child { color: var(--sev-fix); }
 .sbox.trans { border-left: 4px solid var(--accent); }
+/* simple story */
+.story { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+#side-wfs { display: none; }
+.story .card { background: var(--surface); border-radius: var(--r); padding: 18px 20px; border-top: 3px solid var(--accent); display: grid; gap: 6px; align-content: start; }
+.story .card.bad { border-top-color: var(--sev-fix); }
+.story .card.good { border-top-color: var(--sev-ok); }
+.story .k { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.story h3 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; }
+.story p { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.jline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.jline .box { flex: 1 1 160px; background: var(--surface); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; display: grid; gap: 3px; align-content: start; min-width: 0; }
+.jline .box b { font-size: 14.5px; font-weight: 600; }
+.jline .box span { color: var(--ink-muted); }
+.jline .box.warn { box-shadow: inset 0 3px 0 var(--sev-fix); }
+.jline .arr { align-self: center; color: var(--ink-muted); font-weight: 700; }
+.jnote { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.plain { margin: 0; padding-left: 22px; display: grid; gap: 9px; font-size: 15px; }
+.plain b { font-weight: 600; }
+.panel > h3.ph { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
+.scards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.scard { background: var(--surface); border-radius: var(--r); padding: 18px 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.scard .k { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
+.scard h3 { margin: -6px 0 0; font-size: 18px; font-weight: 600; }
+.scard dl { margin: 0; display: grid; gap: 8px; font-size: 14px; }
+.scard dt { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-muted); }
+.scard dd { margin: 2px 0 0; }
+.scard ul { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.scard .go { justify-self: start; font: 600 13px/1.4 var(--font); color: var(--accent-ink); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+table.cmp { min-width: 720px; font-size: 14px; }
+table.cmp td:first-child { font-weight: 600; white-space: nowrap; }
+table.cmp td:nth-child(2) { color: var(--ink-muted); }
+table.cmp th:nth-child(3), table.cmp td:nth-child(3) { background: var(--sev-ok-bg); }
+table.bld { min-width: 860px; font-size: 13.5px; }
+table.bld td:first-child { font-weight: 600; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; }
+.two .panel.ok { border-left: 4px solid var(--sev-ok); border-radius: 0 var(--r) var(--r) 0; }
+.two .panel.q { border-left: 4px solid var(--sev-fix); border-radius: 0 var(--r) var(--r) 0; }
+/* detail */
+details.ev { background: var(--surface); border-radius: var(--r); }
+details.ev > summary { list-style: none; cursor: pointer; padding: 16px 20px; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-weight: 600; font-size: 16px; }
+details.ev > summary::-webkit-details-marker { display: none; }
+details.ev > summary::after { content: "Show"; font-size: 12px; font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
+details.ev[open] > summary::after { content: "Hide"; }
+details.ev > summary small { display: block; font-weight: 400; font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+details.ev[open] { background: transparent; }
+details.ev[open] > summary { background: var(--surface); border-radius: var(--r); margin-bottom: 12px; }
+details.ev > section > .head .eyebrow, details.ev > section > .head h2 { display: none; }
+details.ev > section > .head::after { display: none; }
+.evlist { display: grid; gap: 8px; }
 table.create { min-width: 980px; }
 table.create td:first-child { min-width: 260px; }
 table.create td small { display: block; color: var(--ink-muted); font-size: 12.5px; margin-top: 2px; }
@@ -448,24 +497,21 @@ table.board td small { display: block; color: var(--ink-muted); }
       <label>Sections</label>
       <nav class="side" aria-label="Sections">
   <ol>
-    <li><a href="#s-glance">At a glance</a></li>
-    <li><a href="#s-learn">Seven findings</a></li>
-    <li><a href="#s-brief">Project brief</a></li>
-    <li class="grp"><a href="#s-now">How it works today</a></li>
-    <li id="side-wfs"></li>
-    <li><a href="#s-entry">How candidates enter</a></li>
-    <li><a href="#s-trans">Transactional emails</a></li>
-    <li><a href="#s-stages">Proposed flows</a></li>
+    <li><a href="#s-short">In short</a></li>
+    <li><a href="#s-today">What happens today</a></li>
+    <li><a href="#s-want">What we want</a></li>
+    <li><a href="#s-change">What changes</a></li>
+    <li><a href="#s-decide">Decisions</a></li>
+    <li><a href="#s-build">What we'll build</a></li>
+    <li class="grp"><a href="#s-detail">Detail and evidence</a></li>
+    <li><a class="sub" href="#s-stages">Proposed flows</a></li>
     <li id="side-stages"></li>
-    <li><a href="#s-create">Content to create</a></li>
-    <li><a href="#s-blog">Blog articles to add</a></li>
-    <li><a href="#s-board">Article leaderboard</a></li>
-    <li class="grp"><a href="#s-fix">Fix first</a></li>
-    <li><a href="#s-ov">Overlaps</a></li>
-    <li><a href="#s-rel">Related automations</a></li>
-    <li><a href="#s-set">Settings</a></li>
-    <li><a href="#s-q">Questions</a></li>
-    <li><a href="#s-lk">All links</a></li>
+    <li><a class="sub" href="#s-trans">Transactional emails</a></li>
+    <li><a class="sub" href="#s-entry">How candidates enter</a></li>
+    <li><a class="sub" href="#s-now">Current emails</a></li>
+    <li id="side-wfs"></li>
+    <li><a class="sub" href="#s-create">Content to create</a></li>
+    <li><a class="sub" href="#s-fix">Fix first</a></li>
   </ol>
 </nav>
     </div>
@@ -477,39 +523,161 @@ table.board td small { display: block; color: var(--ink-muted); }
   <div class="wrap">
     <div class="mast-top">
       <div class="brand">Fuse Recruitment <span>Candidate marketing</span></div>
-      <div class="pill">Content audit · 29 Oct 2026</div>
+      <div class="pill">Updated 2 Dec 2026</div>
     </div>
-    <h1>Candidate emails: <em>what works, and where it fits in the journey</em></h1>
-    <p>Every email and article in the Active and Passive candidate workflows, ranked by how many people clicked, and sorted into the stages of the candidate journey for the rebuild. Nothing in Bullhorn Automation was changed.</p>
+    <h1>Candidate emails: <em>what happens now, and what we want to happen</em></h1>
+    <p>A plain-English summary of the Active and Passive candidate workflows, the emails around them, and the journey-based flows that will replace them. All the detail and evidence is at the bottom.</p>
   </div>
 </header>
 
 <div class="wrap">
 <main>
 
-  <section id="s-glance" aria-labelledby="glance">
-    <div class="head"><p class="eyebrow">At a glance</p><h2 id="glance">40 live emails, <span id="t-clicks"></span> link clicks</h2></div>
-    <div class="tiles">
-      <div class="tile"><div class="n">27 + 13</div><div class="l">emails in <b>Active</b> (about 25 weeks) and <b>Passive</b> (one every 3 weeks)</div></div>
-      <div class="tile"><div class="n" id="t-arts"></div><div class="l">articles linked, each placed in a journey stage below</div></div>
-      <div class="tile"><div class="n">67.5</div><div class="l">clicks per 1,000 emails sent on the top article, the Job Seeking Checklist</div></div>
-      <div class="tile"><div class="n">−95%</div><div class="l">drop in clicks per email from Active Day 2 to Day 173</div></div>
-      <div class="tile alert"><div class="n">28,118</div><div class="l">candidates paused at an empty email step in Active (Day 68)</div></div>
+  <section id="s-short" aria-labelledby="short">
+    <div class="head"><p class="eyebrow">In short</p><h2 id="short">The whole thing in four cards</h2></div>
+    <div class="story">
+      <div class="card"><span class="k">Today</span><h3>Two long, timed sequences</h3><p>Active sends the same 27 emails over about 25 weeks to everyone set to Active, whatever is happening with their applications. Passive sends an email every 3 weeks to about 400,000 people, whether they read them or not.</p></div>
+      <div class="card bad"><span class="k">Around them</span><h3>Other emails don't line up</h3><p>Screener, welcome, shortlist, rejection and placement messages come from separate automations. In the first hour after applying, someone can get 4 messages and be asked to do 3 different things.</p></div>
+      <div class="card bad"><span class="k">The numbers</span><h3>Help with the next step works; long drips fade</h3><p>The most-clicked emails are practical how-tos for what the candidate is doing right now. Clicks per email fall 95% between Day 2 and Day 173.</p></div>
+      <div class="card good"><span class="k">What we want</span><h3>Emails that follow the candidate</h3><p>Short flows that start when something happens in Bullhorn (applied, interview, offer, placed), Passive in four tiers by how engaged people are, and one automation for each status change.</p></div>
     </div>
   </section>
 
-  <section id="s-brief" aria-labelledby="brief">
-    <div class="head"><p class="eyebrow">Marketing Automation Projects brief</p><h2 id="brief">What the brief asks for, and where it's covered</h2><p class="lede">The brief splits Passive into four tiers by Herefish engagement score, moves candidates between Active and Passive by job-seeking status, and refreshes the Active workflow. The thresholds below are a starting point to test against the real score.</p></div>
-    <div class="tablewrap"><table class="tiersum"><thead><tr><th>Passive tier</th><th>Starting rule until score bands are set</th><th>Emails</th><th>Content focus</th></tr></thead><tbody id="tiersum"></tbody></table></div>
-    <div class="panel"><h3 style="margin:0 0 10px;font-size:17px;font-weight:600">Moving between Active and Passive</h3><ul class="moves" id="moves"></ul></div>
-    <div class="brief" id="brieflist"></div>
+  <section id="s-today" aria-labelledby="today">
+    <div class="head"><p class="eyebrow">What happens today</p><h2 id="today">One path for everyone</h2></div>
+    <div class="jline">
+      <div class="box"><b>Applies, or is added by a recruiter</b><span>New candidates start as New Lead</span></div><span class="arr" aria-hidden="true">→</span>
+      <div class="box"><b>Welcome</b><span>Applicants only, 1 hour later. Sets them to Active</span></div><span class="arr" aria-hidden="true">→</span>
+      <div class="box warn"><b>Active</b><span>27 emails over 25 weeks, the same for everyone</span></div><span class="arr" aria-hidden="true">→</span>
+      <div class="box warn"><b>Passive</b><span>An email every 3 weeks, with no end</span></div>
+    </div>
+    <p class="jnote">Alongside: the screener, shortlist and rejection emails (8 automations) while they apply, and the on-hire and permanent placement series once they're placed.</p>
+    <div class="panel"><h3 class="ph">What's not working</h3><ol class="plain">
+      <li><b>Everyone in Active gets the same emails,</b> whether they've just registered, are interviewing or are about to start a job.</li>
+      <li><b>The longer it runs, the less it's read:</b> 144 clicks per 1,000 emails on Day 2, 7.6 by Day 173.</li>
+      <li><b>The same articles go out two or three times,</b> and repeats get a fraction of the clicks (47 per 1,000 the first time, 3 the third).</li>
+      <li><b>Passive treats 400,000 people the same,</b> including people who haven't opened anything in years.</li>
+      <li><b>Too much at once when someone applies:</b> the screener text and email, then the welcome email and text, asking for an audio screening, a registration chatbot and a questionnaire.</li>
+      <li><b>Some things are broken:</b> 28,118 candidates are stuck at an empty email in Active; Passive candidates who apply aren't moved back to Active (that automation has been paused since June); the most-sent rejection email has no link (25,306 sent, 0 clicks).</li>
+      <li><b>Placements drop out:</b> 87% of on-hire placements leave the placement series early and nothing picks them up.</li>
+    </ol></div>
   </section>
 
-  <section id="s-learn" aria-labelledby="learn">
-    <div class="head"><p class="eyebrow">What the numbers say</p><h2 id="learn">Seven things to carry into the rebuild</h2></div>
-    <div class="insights" id="insights"></div>
+  <section id="s-want" aria-labelledby="want">
+    <div class="head"><p class="eyebrow">What we want to happen</p><h2 id="want">A short flow for each stage of the journey</h2><p class="lede">Each flow starts when something happens in Bullhorn and hands the candidate on when the next thing happens. Anyone who stops looking moves to Passive; anyone in Passive who applies or says they're looking comes back.</p></div>
+    <div class="jline" id="wantline"></div>
+    <div class="scards" id="wantcards"></div>
   </section>
 
+  <section id="s-change" aria-labelledby="change">
+    <div class="head"><p class="eyebrow">What changes</p><h2 id="change">Today, and what we want instead</h2></div>
+    <div class="tablewrap"><table class="cmp"><thead><tr><th></th><th>Today</th><th>What we want</th></tr></thead><tbody>
+      <tr><td>When emails go</td><td>On a fixed timetable from the day someone becomes Active</td><td>When something happens: they apply, get an interview, get an offer, start</td></tr>
+      <tr><td>What they get</td><td>The same 27 emails for everyone in Active</td><td>A few emails about the moment they're in</td></tr>
+      <tr><td>Repeats</td><td>Some articles sent up to 3 times</td><td>Each article once, at the stage it fits</td></tr>
+      <tr><td>Passive</td><td>Everyone, every 3 weeks</td><td>Four tiers: every 2 weeks for the most engaged, twice a year for the least</td></tr>
+      <tr><td>Applying</td><td>Up to 4 messages in an hour, 3 different asks</td><td>One message, one ask at a time</td></tr>
+      <tr><td>Rejection</td><td>3 different emails; the most-sent has no link</td><td>One email with 3 similar roles and an offer of feedback</td></tr>
+      <tr><td>Status changes</td><td>Several automations move people, one of them paused</td><td>One automation each way, Active to Passive and back</td></tr>
+      <tr><td>After placement</td><td>Mostly admin and referral asks; on-hire people drop out</td><td>On-hire and permanent flows, including what's next when a contract ends</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section id="s-decide" aria-labelledby="decide">
+    <div class="head"><p class="eyebrow">Decisions</p><h2 id="decide">Agreed so far, and still to decide</h2></div>
+    <div class="two">
+      <div class="panel ok"><h3 class="ph">Agreed</h3><ol class="plain">
+        <li><b>Passive tiers by email activity:</b> Highly engaged (a click in the last 30 days), Engaged (last click 31 to 90 days ago), Low engagement (no clicks in 90 days, but an open or click in 12 months), Dormant (nothing in 12 months).</li>
+        <li><b>Applied doesn't run for every application:</b> people can re-enter 90 days after their last time through.</li>
+        <li><b>New & registered and Applied stay separate.</b> New & registered starts with a wait and branch, so anyone still in the Welcome workflow waits before getting content.</li>
+        <li><b>No welcome for candidates added by a recruiter,</b> because they may not have applied for anything.</li>
+        <li><b>New candidates start as New Lead,</b> so an automation sets them to Active, as Welcome does for applicants today.</li>
+      </ol></div>
+      <div class="panel q"><h3 class="ph">Still to decide or check</h3><ol class="plain">
+        <li>Can Bullhorn's submission and placement statuses (Interview Scheduled, Offer, Placed) start the stage flows directly?</li>
+        <li>Which single automation moves people to Passive, and which moves them back? Was pausing 'Passive to Active when they apply' in June intentional?</li>
+        <li>Can the list builder filter on last email click and last open dates, so each Passive tier is its own list?</li>
+        <li>What does the Active list's date rule do? It couldn't be read from the data.</li>
+        <li>Keep job picks in stage emails? They earn a third of Active clicks.</li>
+        <li>Keep the Prime Super emails? They get the fewest clicks. Are they contractual?</li>
+        <li>Who owns the screener, shortlist and rejection emails, so they can be lined up with the new flows?</li>
+      </ol></div>
+    </div>
+  </section>
+
+  <section id="s-build" aria-labelledby="build">
+    <div class="head"><p class="eyebrow">What we'll build</p><h2 id="build">The automations</h2><p class="lede">Names follow <b>CAND | stage code | name | version</b>, for example <b>CAND | 2-APP | Applied | v1</b>, so they sort in journey order.</p></div>
+    <div class="tablewrap"><table class="bld"><thead><tr><th>Automation</th><th>Record type</th><th>Starts when</th><th>Replaces</th></tr></thead><tbody>
+      <tr><td>CAND | 1-REG | New & registered</td><td>Candidate</td><td>Status set to Active; waits if they're still in Welcome</td><td>Active Candidate FY25 (80666)</td></tr>
+      <tr><td>CAND | 2-APP | Applied</td><td>Submission</td><td>Submission is New Lead or Client Submission; re-entry after 90 days</td><td>Part of 80666</td></tr>
+      <tr><td>CAND | 3-INT | Interview</td><td>Submission</td><td>Interview Scheduled</td><td>Part of 80666</td></tr>
+      <tr><td>CAND | 4-OFF | Offer</td><td>Submission</td><td>Offer Extended</td><td>Part of 80666</td></tr>
+      <tr><td>CAND | 5-PLC-OH | Placed on-hire</td><td>Placement</td><td>On-hire placement created, timed from the start date</td><td>On-hire Placements FY25 (92321)</td></tr>
+      <tr><td>CAND | 5-PLC-PM | Placed permanent</td><td>Placement</td><td>Permanent placement created, timed from the start date</td><td>Permanent Placements FY25 (91646)</td></tr>
+      <tr><td>CAND | 5-PLC-END | On-hire ending</td><td>Placement</td><td>Contract end date is 2 weeks away</td><td>New</td></tr>
+      <tr><td>CAND | 6-PAS-1 to 4 | Passive tiers</td><td>Candidate</td><td>Status Passive, in that tier's click and open range</td><td>NEW Passive 2026 (105822)</td></tr>
+      <tr><td>CAND | STS | Passive to Active</td><td>Submission</td><td>A Passive, Placed or Unavailable candidate applies or is submitted, or says they're looking</td><td>62899, 83616 and the paused 107568</td></tr>
+      <tr><td>CAND | STS | Active to Passive</td><td>Candidate</td><td>No application in 60 days, or says they're happy where they are</td><td>No App L6M (102541), 35684 and the Day 173 step</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section id="s-detail" aria-labelledby="detail">
+    <div class="head"><p class="eyebrow">Detail and evidence</p><h2 id="detail">Everything behind the summary</h2><p class="lede">Open any section for the full detail.</p></div>
+    <div class="evlist">
+    <details class="ev" id="d-stages"><summary><span>Proposed flows, step by step<small>Every step of every proposed flow, with the email or article, its results and why it's there</small></span></summary>
+  <section id="s-stages" aria-labelledby="stages">
+    <div class="head"><p class="eyebrow">Proposed for the rebuild</p><h2 id="stages">One flow per journey stage</h2><p class="lede">Each stage starts from a Bullhorn event and ends by handing the candidate to the next stage. Steps reuse the best existing emails where they fit, add articles already on the Fuse blog that no email uses, and mark where new content is needed. Placed has two flows, on-hire and permanent, built on the two placement series running today. Not looking (Passive) has no event to react to, so it's split into four tiers by when people last clicked or opened an email, as the project brief sets out: the more engaged people are, the more often they hear from Fuse. Check-ins move people back into the journey.</p></div>
+    <div class="journey" id="journey" aria-label="Journey stage"></div>
+    <div class="flegend"><span class="badge reuse">Reuse</span>existing email or article, with its score <span class="badge blog">From the blog</span>published, not in any email yet <span class="badge new">New</span>needs writing <span class="badge action">Action</span>a non-article step</div>
+    <div class="journey tiers" id="ptiers" aria-label="Choose a flow" hidden></div>
+    <div class="planwrap"><div class="flow" id="pflow" aria-live="polite"></div><aside class="planside" id="pside"></aside></div>
+  </section>
+    </details>
+    <details class="ev" id="d-trans"><summary><span>Transactional emails<small>Screener, shortlist, rejection, welcome and placement emails: what they say and how they do</small></span></summary>
+  <section id="s-trans" aria-labelledby="trans">
+    <div class="head"><p class="eyebrow">Alongside the nurture emails</p><h2 id="trans">Transactional emails at each step</h2><p class="lede">The screener, shortlist, rejection, registration and placement emails and texts candidates get from other automations. The rebuilt stage flows have to fit around these, so nobody gets three emails on the same day. Read from Bullhorn Automation on 17 Nov 2026; results are since January 2025. "What it says" summarises each email and text from its template.</p></div>
+    <div class="chips" id="transfilters"></div>
+    <div class="tablewrap"><table class="trans" id="transtable"><thead><tr><th>Automation</th><th>Sends when</th><th>What the candidate gets</th><th>Results</th><th>For the rebuild</th></tr></thead><tbody></tbody></table></div>
+    <div class="panel"><h3 style="margin:0 0 10px;font-size:17px;font-weight:600">What the wording tells us</h3><ul class="moves" id="transwording"></ul></div>
+    <div class="panel"><h3 style="margin:0 0 10px;font-size:17px;font-weight:600">Not sent from Bullhorn Automation</h3><ul class="moves" id="transmissing"></ul></div>
+  </section>
+    </details>
+    <details class="ev" id="d-entry"><summary><span>How candidates enter<small>The apply and added-by-a-recruiter routes, traced through every automation</small></span></summary>
+  <section id="s-entry" aria-labelledby="entry">
+    <div class="head"><p class="eyebrow">Entry routes</p><h2 id="entry">How candidates enter today</h2><p class="lede">The two ways a candidate starts, traced through every automation they touch. New Lead is the status of the application (the submission), not the candidate. The Welcome workflow is what sets the candidate to Active.</p></div>
+    <div class="routes">
+      <div class="panel"><h3>They apply for a job</h3><p>Most new candidates start here</p><ol>
+        <li><b>Application:</b> Bullhorn creates the candidate (if new) and a submission with status New Lead.</li>
+        <li><b>Welcome Workflow [FY26] (107533):</b> if they were added after 31 May 2026. Waits 1 hour, sends the welcome email (registration chatbot and screening questions) and a text, then sets the candidate to Active.</li>
+        <li><b>Active Candidate FY25 (80666):</b> starts because they're now Active. Day 2 is the job-hunting checklist, sent 2pm to 4pm.</li>
+        <li><b>Registration reminder (107534):</b> if the registration fields are still empty 7 days later.</li>
+        <li><b>Submitted to a client:</b> 106467 invites them to register if they haven't. If they're Passive, 62899 or 83616 sets them to Active.</li>
+        <li><b>No application or submission in 6 months:</b> 102541 sets them to Passive (the Active workflow also does at Day 173), and the Passive workflow starts.</li>
+      </ol><p class="gap"><b>Gap:</b> a Passive, Placed or Unavailable candidate who applies again stays in that status. The automation that moved them to Active (107568) has been paused since June 2026, and about 1,968 people match it now. Only a client submission moves them back.</p></div>
+      <div class="panel"><h3>A recruiter adds them in Bullhorn</h3><p>No application, so no New Lead submission</p><ol>
+        <li><b>No welcome, on purpose:</b> Welcome FY26 needs a New Lead submission. Candidates added by a recruiter may not have applied for anything, so they aren't sent a welcome.</li>
+        <li><b>Status Active:</b> they go straight into Active Candidate FY25 (if subscribed, with a valid email and not excluded) and get the Day 2 checklist with no welcome first.</li>
+        <li><b>Any other status:</b> nothing happens.</li>
+        <li><b>Registration form:</b> only if the recruiter adds the note that triggers Manual Reg Form Trigger (106542, used 14 times in total), or they're later submitted to a client (106467).</li>
+      </ol><p class="gap"><b>Note:</b> they usually get no registration form either, unless a recruiter triggers it or submits them to a client.</p></div>
+    </div>
+    <div class="qs">
+      <div class="panel"><h3><span>In the rebuild</span>How each route changes</h3><ol>
+        <li><b>Applies:</b> Welcome for first-time candidates, then the Applied flow timed from the submission. Status set to Active as today.</li>
+        <li><b>Added manually:</b> still no welcome, because they may not have applied. If a recruiter sets them to Active they join New & registered; if Passive, the Passive tiers.</li>
+        <li><b>Comes back by applying:</b> one Passive to Active automation that catches applications (New Lead) as well as client submissions.</li>
+      </ol></div>
+      <div class="panel"><h3><span>Before building</span>Things to settle</h3><ol>
+        <li><b>Agreed:</b> Applied doesn't run for every application. People can only re-enter 90 days after their last time through.</li>
+        <li><b>Agreed:</b> keep New & registered and Applied separate. New & registered starts with a wait and branch: anyone who hasn't finished the Welcome workflow waits before getting any content. The flow is short, so this adds little.</li>
+        <li>Offer runs from the offer, but the day-before-start steps belong in the Placed flows, which are timed from the start date.</li>
+        <li>Set the Passive tiers to remove people who stop matching instead of pausing them. Pausing is what left about 530,000 people frozen in the retired Passive workflow.</li>
+        <li><b>Confirmed:</b> new candidates get the status New Lead, so an automation has to set them to Active (Welcome FY26 does this for applicants today). Still to check: the Active list's date rule, which couldn't be read from the data.</li>
+      </ol></div>
+    </div>
+  </section>
+    </details>
+    <details class="ev" id="d-now"><summary><span>Current Active and Passive emails<small>Every email in send order, with its subject, link and results</small></span></summary>
   <section id="s-now" aria-labelledby="now">
     <div class="head"><p class="eyebrow">How it works today</p><h2 id="now">The current flows, step by step</h2><p class="lede">Every email in send order, with its subject, topic, link and results. <b>Topic clicks per 1,000 sent</b> is the fairest way to compare emails. <b>Click and open rates</b> exist only for A/B-tested emails. Open "More" on any email for its summary, A/B variants and every link.</p></div>
     <div class="flowhead">
@@ -523,80 +691,53 @@ table.board td small { display: block; color: var(--ink-muted); }
     <p class="wf-meta" id="wfmeta"></p>
     <div class="flow" id="timeline" role="tabpanel"></div>
   </section>
-
-  <section id="s-entry" aria-labelledby="entry">
-    <div class="head"><p class="eyebrow">Entry routes</p><h2 id="entry">How candidates enter today</h2><p class="lede">The two ways a candidate starts, traced through every automation they touch. New Lead is the status of the application (the submission), not the candidate. The Welcome workflow is what sets the candidate to Active.</p></div>
-    <div class="routes">
-      <div class="panel"><h3>They apply for a job</h3><p>Most new candidates start here</p><ol>
-        <li><b>Application:</b> Bullhorn creates the candidate (if new) and a submission with status New Lead.</li>
-        <li><b>Welcome Workflow [FY26] (107533):</b> if they were added after 31 May 2026. Waits 1 hour, sends the welcome email (registration chatbot and screening questions) and a text, then sets the candidate to Active.</li>
-        <li><b>Active Candidate FY25 (80666):</b> starts because they're now Active. Day 2 is the job-hunting checklist, sent 2pm to 4pm.</li>
-        <li><b>Registration reminder (107534):</b> if the registration fields are still empty 7 days later.</li>
-        <li><b>Submitted to a client:</b> 106467 invites them to register if they haven't. If they're Passive, 62899 or 83616 sets them to Active.</li>
-        <li><b>No application or submission in 6 months:</b> 102541 sets them to Passive (the Active workflow also does at Day 173), and the Passive workflow starts.</li>
-      </ol><p class="gap"><b>Gap:</b> a Passive, Placed or Unavailable candidate who applies again stays in that status. The automation that moved them to Active (107568) has been paused since June 2026, and about 1,968 people match it now. Only a client submission moves them back.</p></div>
-      <div class="panel"><h3>A recruiter adds them in Bullhorn</h3><p>No application, so no New Lead submission</p><ol>
-        <li><b>No welcome:</b> Welcome FY26 needs a New Lead submission, so it never starts.</li>
-        <li><b>Status Active:</b> they go straight into Active Candidate FY25 (if subscribed, with a valid email and not excluded) and get the Day 2 checklist with no welcome first.</li>
-        <li><b>Any other status:</b> nothing happens.</li>
-        <li><b>Registration form:</b> only if the recruiter adds the note that triggers Manual Reg Form Trigger (106542, used 14 times in total), or they're later submitted to a client (106467).</li>
-      </ol><p class="gap"><b>Gap:</b> manually added candidates get no welcome and usually no registration form.</p></div>
-    </div>
-    <div class="qs">
-      <div class="panel"><h3><span>In the rebuild</span>How each route changes</h3><ol>
-        <li><b>Applies:</b> Welcome for first-time candidates, then the Applied flow timed from the submission. Status set to Active as today.</li>
-        <li><b>Added manually:</b> the New & registered flow, entered on status Active with no submission. They get the welcome, registration form and job alerts.</li>
-        <li><b>Comes back by applying:</b> one Passive to Active automation that catches applications (New Lead) as well as client submissions.</li>
-      </ol></div>
-      <div class="panel"><h3><span>Before building</span>Things to settle</h3><ol>
-        <li>Applied runs once per submission, so someone who applies for 3 jobs gets it 3 times. Exclude anyone who has been through Applied in the last 14 days.</li>
-        <li>Most people register by applying, so they'd enter New & registered and Applied at once. Keep people with a submission out of New & registered, or fold its welcome and job-alert emails into Applied for first-time applicants.</li>
-        <li>Offer runs from the offer, but the day-before-start steps belong in the Placed flows, which are timed from the start date.</li>
-        <li>Set the Passive tiers to remove people who stop matching instead of pausing them. Pausing is what left about 530,000 people frozen in the retired Passive workflow.</li>
-        <li>Check which status Bullhorn gives a new candidate when the record is created, and the Active list's date rule (it couldn't be read from the data and may keep some older or manual records out).</li>
-      </ol></div>
+    </details>
+    <details class="ev" id="d-learn"><summary><span>Seven findings from the numbers<small>What the click data says, and what to carry into the rebuild</small></span></summary>
+  <section id="s-learn" aria-labelledby="learn">
+    <div class="head"><p class="eyebrow">What the numbers say</p><h2 id="learn">Seven things to carry into the rebuild</h2></div>
+    <div class="insights" id="insights"></div>
+  </section>
+    </details>
+    <details class="ev" id="d-glance"><summary><span>Key numbers<small>Emails, clicks and the biggest problems at a glance</small></span></summary>
+  <section id="s-glance" aria-labelledby="glance">
+    <div class="head"><p class="eyebrow">At a glance</p><h2 id="glance">40 live emails, <span id="t-clicks"></span> link clicks</h2></div>
+    <div class="tiles">
+      <div class="tile"><div class="n">27 + 13</div><div class="l">emails in <b>Active</b> (about 25 weeks) and <b>Passive</b> (one every 3 weeks)</div></div>
+      <div class="tile"><div class="n" id="t-arts"></div><div class="l">articles linked, each placed in a journey stage below</div></div>
+      <div class="tile"><div class="n">67.5</div><div class="l">clicks per 1,000 emails sent on the top article, the Job Seeking Checklist</div></div>
+      <div class="tile"><div class="n">−95%</div><div class="l">drop in clicks per email from Active Day 2 to Day 173</div></div>
+      <div class="tile alert"><div class="n">28,118</div><div class="l">candidates paused at an empty email step in Active (Day 68)</div></div>
     </div>
   </section>
-
-  <section id="s-trans" aria-labelledby="trans">
-    <div class="head"><p class="eyebrow">Alongside the nurture emails</p><h2 id="trans">Transactional emails at each step</h2><p class="lede">The screener, shortlist, rejection, registration and placement emails and texts candidates get from other automations. The rebuilt stage flows have to fit around these, so nobody gets three emails on the same day. Read from Bullhorn Automation on 17 Nov 2026; results are since January 2025. "What it says" summarises each email and text from its template.</p></div>
-    <div class="chips" id="transfilters"></div>
-    <div class="tablewrap"><table class="trans" id="transtable"><thead><tr><th>Automation</th><th>Sends when</th><th>What the candidate gets</th><th>Results</th><th>For the rebuild</th></tr></thead><tbody></tbody></table></div>
-    <div class="panel"><h3 style="margin:0 0 10px;font-size:17px;font-weight:600">What the wording tells us</h3><ul class="moves" id="transwording"></ul></div>
-    <div class="panel"><h3 style="margin:0 0 10px;font-size:17px;font-weight:600">Not sent from Bullhorn Automation</h3><ul class="moves" id="transmissing"></ul></div>
-  </section>
-
-  <section id="s-stages" aria-labelledby="stages">
-    <div class="head"><p class="eyebrow">Proposed for the rebuild</p><h2 id="stages">One flow per journey stage</h2><p class="lede">Each stage starts from a Bullhorn event and ends by handing the candidate to the next stage. Steps reuse the best existing emails where they fit, add articles already on the Fuse blog that no email uses, and mark where new content is needed. Placed has two flows, on-hire and permanent, built on the two placement series running today. Not looking (Passive) has no event to react to, so it's split into four tiers by Herefish engagement score, as the project brief sets out: the more engaged people are, the more often they hear from Fuse. Check-ins move people back into the journey.</p></div>
-    <div class="journey" id="journey" aria-label="Journey stage"></div>
-    <div class="flegend"><span class="badge reuse">Reuse</span>existing email or article, with its score <span class="badge blog">From the blog</span>published, not in any email yet <span class="badge new">New</span>needs writing <span class="badge action">Action</span>a non-article step</div>
-    <div class="journey tiers" id="ptiers" aria-label="Choose a flow" hidden></div>
-    <div class="planwrap"><div class="flow" id="pflow" aria-live="polite"></div><aside class="planside" id="pside"></aside></div>
-  </section>
-
+    </details>
+    <details class="ev" id="d-create"><summary><span>Content to create<small>New emails, articles and downloads the flows need</small></span></summary>
   <section id="s-create" aria-labelledby="create">
     <div class="head"><p class="eyebrow">To write or build</p><h2 id="create">Content to create</h2><p class="lede">New emails, articles, downloads and refreshes the proposed flows call for, with the format each needs and where its link should go. "Needed for a flow" items are a step in one of the flows above.</p></div>
     <div class="chips" id="createfilters" aria-label="Filter by stage"></div>
     <div class="tablewrap"><table id="createtable" class="create"><thead><tr><th>What to create</th><th>Stage</th><th>Format</th><th>Links to</th><th>Where it goes</th><th>Priority</th></tr></thead><tbody></tbody></table></div>
   </section>
-
+    </details>
+    <details class="ev" id="d-blog"><summary><span>Blog articles no email uses yet<small>Articles on the Fuse blog that could fill steps</small></span></summary>
   <section id="s-blog" aria-labelledby="blog">
     <div class="head"><p class="eyebrow">From fuserecruitment.com/blogs</p><h2 id="blog">Blog articles no email uses yet</h2><p class="lede" id="bloglede"></p></div>
     <div class="chips" id="blogfilters" aria-label="Filter by stage"></div>
     <div class="blogs" id="bloglist"></div>
   </section>
-
+    </details>
+    <details class="ev" id="d-board"><summary><span>Article leaderboard<small>Every article ranked by clicks</small></span></summary>
   <section id="s-board" aria-labelledby="board">
     <div class="head"><p class="eyebrow">Leaderboard</p><h2 id="board">Every article, ranked by clicks</h2><p class="lede">Clicks per 1,000 emails sent compares emails fairly, however many people received them. Total clicks is lifetime, across every email that linked the article.</p></div>
     <div class="chips" id="boardfilters" aria-label="Filter by stage"></div>
     <div class="tablewrap"><table id="boardtable" class="board"><thead><tr><th>#</th><th>Article</th><th>Stage</th><th>Clicks per 1,000 sent</th><th>Total clicks</th><th>Sent in</th><th>Call</th></tr></thead><tbody></tbody></table></div>
   </section>
-
+    </details>
+    <details class="ev" id="d-fix"><summary><span>Fix in the current workflows<small>Problems to fix before or during the rebuild</small></span></summary>
   <section id="s-fix" aria-labelledby="fix">
     <div class="head"><p class="eyebrow">Fix in the current workflows</p><h2 id="fix">What needs attention before the rebuild</h2><p class="lede">Ordered by impact. Each item is also flagged on the matching email in the current flows.</p></div>
     <div class="panel issues" id="issues"></div>
   </section>
-
+    </details>
+    <details class="ev" id="d-ov"><summary><span>Content sent more than once<small>Overlaps between and within the workflows</small></span></summary>
   <section id="s-ov" aria-labelledby="ov">
     <div class="head"><p class="eyebrow">Overlaps</p><h2 id="ov">Content that's sent more than once</h2></div>
     <div class="overlaps">
@@ -608,17 +749,28 @@ table.board td small { display: block; color: var(--ink-muted); }
       <div class="ov"><span class="where">Welcome and registration</span><h3>"Complete our registration form"</h3><ul><li>4 near-identical templates in 4 automations</li><li>Welcome FY25, Reg Reminder 7D, Client Submission, Manual trigger</li></ul></div>
     </div>
   </section>
-
+    </details>
+    <details class="ev" id="d-rel"><summary><span>Related automations<small>Status changes, welcome and registration automations</small></span></summary>
   <section id="s-rel" aria-labelledby="rel">
     <div class="head"><p class="eyebrow">The automations around them</p><h2 id="rel">Status changes, welcome and registration</h2><p class="lede">These move candidates between Active and Passive, or welcome and register them. Highlighted notes need a decision.</p></div>
     <div class="panel autos" id="autos"></div>
   </section>
-
+    </details>
+    <details class="ev" id="d-brief"><summary><span>Project brief checklist<small>What the Marketing Automation Projects brief asks for, and where it's covered</small></span></summary>
+  <section id="s-brief" aria-labelledby="brief">
+    <div class="head"><p class="eyebrow">Marketing Automation Projects brief</p><h2 id="brief">What the brief asks for, and where it's covered</h2><p class="lede">The brief splits Passive into four tiers by Herefish engagement score, moves candidates between Active and Passive by job-seeking status, and refreshes the Active workflow. The tiers are based on when someone last clicked or opened an email.</p></div>
+    <div class="tablewrap"><table class="tiersum"><thead><tr><th>Passive tier</th><th>Who's in it</th><th>Emails</th><th>Content focus</th></tr></thead><tbody id="tiersum"></tbody></table></div>
+    <div class="panel"><h3 style="margin:0 0 10px;font-size:17px;font-weight:600">Moving between Active and Passive</h3><ul class="moves" id="moves"></ul></div>
+    <div class="brief" id="brieflist"></div>
+  </section>
+    </details>
+    <details class="ev" id="d-set"><summary><span>Workflow settings<small>How Active and Passive are set up in Bullhorn Automation</small></span></summary>
   <section id="s-set" aria-labelledby="set">
     <div class="head"><p class="eyebrow">Settings</p><h2 id="set">How each workflow is set up</h2></div>
     <div class="settings" id="settings"></div>
   </section>
-
+    </details>
+    <details class="ev" id="d-q"><summary><span>Original questions<small>The first round of questions from the audit</small></span></summary>
   <section id="s-q" aria-labelledby="q">
     <div class="head"><p class="eyebrow">Next</p><h2 id="q">Questions to decide</h2></div>
     <div class="qs">
@@ -639,11 +791,31 @@ table.board td small { display: block; color: var(--ink-muted); }
       </ol></div>
     </div>
   </section>
-
+    </details>
+    <details class="ev" id="d-lk"><summary><span>All links<small>Every link in the Active and Passive emails, checked</small></span></summary>
   <section id="s-lk" aria-labelledby="lk">
     <div class="head"><p class="eyebrow">Appendix</p><h2 id="lk">All 58 links</h2><p class="lede">Every unique link in the Active and Passive emails, where it lands, and any issue. Checked 28 Oct 2026.</p></div>
     <div class="tablewrap"><table id="linktable"><thead><tr><th>Link label</th><th>URL in the email</th><th>Opens</th><th>Status</th><th>Used in</th></tr></thead><tbody></tbody></table></div>
   </section>
+    </details>
+    </div>
+  </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   <p class="foot">Source: Bullhorn Automation, read-only, 28 and 29 Oct 2026. Automations 80666 (Active), 105822 (Passive), 80665 (retired Passive FY25, used only as a content reference) and 10 related automations. <b>Clicks</b> are lifetime link clicks per email template, from each template's stats; only the top five links per template are counted, so totals slightly undercount. <b>Clicks per 1,000 sent</b> = clicks on the email's main article ÷ people who passed that step × 1,000. <b>Open and click rates</b> are from the A/B test sends only (single emails have none in Herefish) and don't compare well across workflows, so use clicks per 1,000 to compare. Herefish's own metrics report timed out on these workflows, so it couldn't be used. Stage placements and calls are suggestions for discussion.</p>
 </main>
@@ -706,21 +878,21 @@ document.getElementById("insights").innerHTML = INSIGHTS.map(([k, h, p, d]) =>
 
 // project brief
 const TIERSUM = [
-  ["Highly engaged", "2 or more clicks, an application or a details update in the last 90 days", "Every 2 weeks (26 a year)", "Priority content: check-in first, industry and salary content, job picks for anyone open to offers"],
-  ["Engaged", "At least 1 click in the last 6 months", "Every 4 weeks (12 a year)", "Tailored to job-seeking status: job picks if open to offers, career content if happy where they are"],
-  ["Low engagement", "No clicks in 6 months, opened in the last 12", "Every 3 months (4 a year)", "Re-engagement: '5 signs it's time for a change', update your details, the salary download"],
-  ["Dormant", "No opens or clicks in 12 months", "Twice a year (2 a year)", "Minimal contact, a yearly database review, then 'Do you still want to hear from us?' after 2 years"],
+  ["Highly engaged", "At least 1 email click in the last 30 days", "Every 2 weeks (26 a year)", "Priority content: check-in first, industry and salary content, job picks for anyone open to offers"],
+  ["Engaged", "Last email click was 31 to 90 days ago", "Every 4 weeks (12 a year)", "Tailored to job-seeking status: job picks if open to offers, career content if happy where they are"],
+  ["Low engagement", "No clicks in 90 days, but an open or click in the last 12 months", "Every 3 months (4 a year)", "Re-engagement: '5 signs it's time for a change', update your details, the salary download"],
+  ["Dormant", "No clicks or recorded opens in 12 months", "Twice a year (2 a year)", "Minimal contact, a yearly database review, then 'Do you still want to hear from us?' after 2 years"],
 ];
 const MOVES = [
   "<b>Passive to Active:</b> answering 'actively looking' to a check-in, applying for a role, or a recruiter setting the status to Active. They join New & registered at Day 5, skipping the welcome they've already had. Applying goes straight to Applied.",
-  "<b>Active to Passive:</b> no application in 60 days after registering, answering 'happy where I am', or a recruiter setting the status to Passive. They start in the tier their score puts them in.",
+  "<b>Active to Passive:</b> no application in 60 days after registering, answering 'happy where I am', or a recruiter setting the status to Passive. They start in the tier their email activity puts them in.",
   "<b>Placed:</b> a placement moves them into the Placed flows from either workflow. When an on-hire assignment ends, 'what's next?' sends them to Active or Passive by their answer.",
   "<b>One owner each way:</b> today two automations can move someone to Passive (the Active Day 173 step and No App L6M) and two back to Active (62899 and 83616). Keep one of each so candidates aren't moved twice.",
   "<b>Job-seeking status:</b> store the check-in answer in one Bullhorn field (Looking, Open to offers, Happy where I am) so both workflows and recruiters read the same value.",
 ];
 const BRIEF = [
-  ["Passive", "Four tiers by engagement score", [
-    ["Define segmentation criteria and thresholds per tier", "proposed", "Starting rules in the table above; score bands to set", "#s-brief"],
+  ["Passive", "Four tiers by email engagement", [
+    ["Define segmentation criteria and thresholds per tier", "done", "Agreed: by last email click and open (table above)", "#s-brief"],
     ["Map frequency and content per segment", "done", "A flowchart for each tier", "#s-stages"],
     ["Configure Herefish segmentation and branching in Amplify", "build", "One automation per tier, each on its own list, is the simplest to build and report on", "#s-stages"],
     ["Define transition criteria between Active and Passive", "proposed", "'Moving between Active and Passive' above", "#s-brief"],
@@ -855,9 +1027,9 @@ const maxBest = Math.max(...DATA.articles.map(a => a.best));
 const KIND = { reuse: "Reuse", blog: "From the blog", new: "New", action: "Action" };
 const FLOWS = {
   registered: {
-    trigger: "A new candidate registers, or is created with status Active.",
+    trigger: "Status set to Active, by the Welcome workflow for applicants or by a recruiter. Starts with a wait and branch: anyone still in the Welcome workflow waits until it finishes.",
     steps: [
-      { d: "Day 0", k: "reuse", id: "checklist-2026", a: "job-seeking-checklist", t: "Welcome to Fuse + your job-seeking checklist", why: "The best article in any workflow. Add job picks." },
+      { d: "Day 0", k: "reuse", id: "checklist-2026", a: "job-seeking-checklist", t: "Your job-seeking checklist + job picks", why: "The best article in any workflow. No welcome here: applicants already had one from the Welcome workflow, and candidates added by a recruiter don't get one." },
       { d: "Day 1", k: "new", id: "alerts", t: "Set up your job alerts" },
       { d: "Day 2", k: "blog", a: "7-ways-to-work-smarter-with-recruiters-in-your-job-search", t: "How to get the most from your recruiter", why: "Doubles as a 'how Fuse works' email." },
       { d: "Day 3", k: "action", c: "If registration isn't complete", t: "Registration reminder", why: "Replaces the 4 near-identical 'complete our registration form' templates in 4 automations." },
@@ -955,12 +1127,12 @@ const FLOWS = {
     },
   },
   passive: {
-    trigger: "Status set to Passive, or no application in 60 days. Then sorted into a tier by their Herefish engagement score.",
-    tierNote: "tiers by engagement score",
+    trigger: "Status set to Passive, or no application in 60 days. Then sorted into a tier by when they last clicked or opened an email.",
+    tierNote: "tiers by email engagement",
     tiers: {
       high: {
         name: "Highly engaged", tag: "Every 2 weeks · 26 a year",
-        who: "Top score band. To start: 2 or more clicks, an application or a details update in the last 90 days",
+        who: "At least 1 email click in the last 30 days",
         steps: [
           { d: "Week 0", k: "action", t: "Check-in: where are you at?", why: "Highly engaged people are the likeliest to be ready to move, so they're asked first. The engagement email (template 144587) is built but hasn't been sent yet. 'Actively looking' moves them to Active; 'open to offers' keeps job picks at the top of every email." },
           { d: "Week 2", k: "reuse", a: "how-ai-is-changing-hiring-processes", t: "How hiring has changed while you weren't looking", why: "The best Passive email." },
@@ -978,11 +1150,11 @@ const FLOWS = {
           { d: "Week 26", k: "new", id: "newest-article", t: "From here: the newest blog article + job picks, every 2 weeks", why: "Repeats don't work (47 → 3 in Active), so once the reused emails run out this tier runs on new articles." },
           { d: "By date", k: "action", t: "Seasonal emails take that fortnight's slot", why: "October: 'Spring clean your career' (blog, Oct 2026). May to July: 'Secure a pay rise this new financial year'. January: 'How to motivate yourself in the new year' (blog)." },
         ],
-        exits: [["Answers 'looking' or applies", "registered"], ["Score drops a band (checked monthly)", null, "engaged"]],
+        exits: [["Answers 'looking' or applies", "registered"], ["No click for 30 days", null, "engaged"]],
       },
       engaged: {
         name: "Engaged", tag: "Every 4 weeks · 12 a year",
-        who: "Second score band. To start: clicked at least once in the last 6 months. Content depends on their job-seeking status",
+        who: "Last email click was 31 to 90 days ago. Content depends on their job-seeking status",
         steps: [
           { d: "Week 0", k: "action", t: "Check-in: where are you at?", why: "Their answer sets the job-seeking status the rest of this tier uses: open to offers, or happy where they are. Same template as Highly engaged." },
           { d: "Week 4", k: "reuse", a: "how-ai-is-changing-hiring-processes", t: "How hiring has changed while you weren't looking", why: "The best Passive email." },
@@ -1001,11 +1173,11 @@ const FLOWS = {
           { d: "Week 48", k: "new", id: "newest-article", t: "From here: the best new article of the month", why: "Same template as Highly engaged, once a month. Job picks lead for anyone open to offers." },
           { d: "By date", k: "action", t: "Seasonal emails take that month's slot", why: "The same October, May to July and January emails as Highly engaged. They replace the monthly email instead of adding one." },
         ],
-        exits: [["Answers 'looking' or applies", "registered"], ["Score rises a band", null, "high"], ["Score drops a band (checked monthly)", null, "low"]],
+        exits: [["Answers 'looking' or applies", "registered"], ["Clicks again", null, "high"], ["No click for 90 days", null, "low"]],
       },
       low: {
         name: "Low engagement", tag: "Every 3 months · 4 a year",
-        who: "Third score band. To start: no clicks in 6 months, but opened in the last 12. Re-engagement focus",
+        who: "No email clicks in the last 90 days, but at least one open or click in the last 12 months. Re-engagement focus",
         steps: [
           { d: "Month 0", w: "straight away", k: "reuse", a: "5-signs-that-hint-it-s-time-to-leave-your-current-job", t: "5 signs it's time for a change", why: "Written to bring people back. With the one-click check-in buttons." },
           { d: "Month 3", w: "wait 3 months", k: "new", id: "update-details", t: "Is this still you? Update your details in a minute" },
@@ -1013,18 +1185,18 @@ const FLOWS = {
           { d: "Month 9", w: "wait 3 months", k: "new", id: "salary-guide", t: "What people in your field are earning", why: "A useful download is the strongest reason to click and update a profile." },
           { d: "Month 12", w: "wait 3 months", k: "new", id: "newest-article", t: "From here: the best article of the quarter", why: "Same template as the other tiers. Every email keeps the check-in buttons." },
         ],
-        exits: [["Answers 'looking' or applies", "registered"], ["Clicks any link", null, "engaged"], ["No opens or clicks in 12 months", null, "dormant"]],
+        exits: [["Answers 'looking' or applies", "registered"], ["Clicks any link", null, "high"], ["No opens or clicks in 12 months", null, "dormant"]],
       },
       dormant: {
         name: "Dormant", tag: "Twice a year · 2 a year",
-        who: "Bottom band. To start: no opens or clicks in 12 months. Minimal contact and a database review",
+        who: "No email clicks or recorded opens in the last 12 months. Minimal contact and a database review",
         steps: [
           { d: "February", w: "next February", k: "reuse", a: "how-ai-is-changing-hiring-processes", t: "How hiring has changed while you weren't looking", why: "The subject suits someone who has gone quiet. Add the one-click check-in buttons. If they've already had it, send '10 questions worth asking yourself' instead." },
           { d: "August", w: "6 months later", k: "reuse", a: "evaluate-job-offer-beyond-salary-australia", t: "Is your role giving you what you think it is?", why: "The second-best Passive email, landing after the July pay reviews. With the check-in buttons too." },
           { d: "After 1 year", w: "after a year in Dormant", k: "action", id: "db-review", t: "Database review" },
           { d: "After 2 years", w: "after 2 years with no opens or clicks", k: "new", id: "sunset", t: "Do you still want to hear from us?" },
         ],
-        exits: [["Clicks any link", null, "engaged"], ["Opens again", null, "low"], ["No answer to 'still want these?': stop marketing emails", null]],
+        exits: [["Clicks any link", null, "high"], ["Opens again", null, "low"], ["No answer to 'still want these?': stop marketing emails", null]],
       },
     },
   },
@@ -1153,15 +1325,15 @@ function renderStages() {
 }
 const stageArticles = k => DATA.articles.filter(a => (a.stage === k || a.also === k) && (a.live || callOf(a)[1] === "Bring back"));
 const TIER_RULES = [
-  "Each tier is a band of the Herefish engagement score. Until the thresholds are set, the activity rules on each tier button are a starting point.",
-  "A click moves someone up straight away. Moving down is checked once a month, one band at a time.",
+  "Tiers are set by the last email click and open: 30 days, 31 to 90 days, 90 days to 12 months, and over 12 months.",
+  "Any click moves someone to Highly engaged straight away. Moving down is checked once a month.",
   "Moving tier doesn't restart the content: skip any email they've already had.",
   "Answering 'looking' to a check-in, or applying, moves them out of Passive into New & registered or Applied.",
   "Every email keeps 3 job picks and the refer-a-friend block.",
 ];
 const TIER_DECIDE = [
-  "Set the score thresholds for each tier, and check the score counts clicks and applications more than opens. Every Passive email opens at about 33%, so opens barely separate people (some mail apps open emails automatically).",
-  "If the score can't be used in a list filter, each tier can be a list based on email clicks and opens in a date range instead.",
+  "Check the list builder can filter on last email click date and last open date, so each tier can be its own list.",
+  "Opens are less reliable than clicks (some mail apps open emails automatically), so Low engagement will include some people who never really read anything. Dormant catches the rest.",
   "One automation per tier, each on its own list, is the simplest to build and report on.",
   "Expect Highly engaged to be small: each Passive email is clicked by 0.2% to 0.9% of the people it reaches. Most of the roughly 400,000 in Passive would be Low engagement or Dormant, which cuts send volume and protects deliverability.",
 ];
@@ -1331,6 +1503,7 @@ renderStages();
 function jumpTo(wf, i) {
   state = { wf, filter: "all" }; render();
   const el = document.querySelector(`[data-k="${wf}:${i}"]`); if (!el) return;
+  openDetail(el);
   el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   el.classList.add("hl"); setTimeout(() => el.classList.remove("hl"), 2400);
 }
@@ -1368,6 +1541,37 @@ document.querySelector("#linktable tbody").innerHTML = DATA.links.map(l => `<tr>
   <td>${esc(l.title)}${/bit\.ly|article\.|referec/.test(l.url) ? `<br><span class="mono" style="color:var(--ink-muted)">${esc(l.dest)}</span>` : ""}${l.issue ? `<br><span class="bad">${esc(l.issue)}</span>` : ""}</td>
   <td class="ok">${esc(l.status.replace(" (browser)", ""))}</td>
   <td>${esc(l.used.length > 60 ? l.used.split(", ").length + " templates" : l.used)}</td></tr>`).join("");
+
+// simple story: stage cards built from the proposed flows
+function openDetail(el) { const d = el && el.closest("details"); if (d && !d.open) d.open = true; }
+document.addEventListener("click", ev => {
+  const a = ev.target.closest('a[href^="#"]'); if (!a) return;
+  openDetail(document.getElementById(a.getAttribute("href").slice(1)));
+});
+if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) { openDetail(t); setTimeout(() => t.scrollIntoView(), 0); } }
+const firstSentence = s => s.split(/(?<=\.)\s/)[0];
+function stageCard(s, i) {
+  const S = FLOWS[s.key];
+  const list = (steps, n) => `<ul>${steps.slice(0, n).map(x => `<li>${esc(x.d)}: ${esc(x.t)}</li>`).join("")}${steps.length > n ? `<li>and ${steps.length - n} more</li>` : ""}</ul>`;
+  let get;
+  if (S.tiers && s.key === "passive") get = `<ul>${Object.values(S.tiers).map(T => `<li><b>${esc(T.name)}</b> (${esc(T.tag.split(" · ")[0].toLowerCase())}): ${esc(T.who.split(". ")[0].charAt(0).toLowerCase() + T.who.split(". ")[0].slice(1))}</li>`).join("")}</ul>`;
+  else if (S.tiers) get = Object.values(S.tiers).map(T => `<b>${esc(T.name)}</b>${list(T.steps, 3)}`).join("");
+  else get = list(S.steps, 4);
+  const exits = S.tiers ? [...new Set(Object.values(S.tiers).flatMap(T => T.exits.filter(e => e[1]).map(e => `${e[0]} → ${STAGENAME[e[1]]}`)))] : S.exits.map(e => e[1] ? `${e[0]} → ${STAGENAME[e[1]]}` : e[0]);
+  return `<div class="scard"><span class="k">Stage ${i + 1}</span><h3>${esc(s.name)}</h3><dl>
+    <div><dt>Starts when</dt><dd>${esc(firstSentence(S.trigger))}</dd></div>
+    <div><dt>${s.key === "passive" ? "Four tiers" : "They get"}</dt><dd>${get}</dd></div>
+    <div><dt>Moves on when</dt><dd>${exits.map(esc).join("<br>") || "Stays until they re-engage"}</dd></div></dl>
+    <button class="go" data-open-stage="${s.key}">See every step</button></div>`;
+}
+document.getElementById("wantline").innerHTML = DATA.stages.filter(s => s.key !== "passive").map((s, i, arr) =>
+  `<div class="box"><b>${esc(s.name)}</b><span>${esc(firstSentence(FLOWS[s.key].trigger).replace(/\.$/, ""))}</span></div>${i < arr.length - 1 ? '<span class="arr" aria-hidden="true">→</span>' : ""}`).join("")
+  + `<div class="box" style="flex-basis:100%"><b>${esc(STAGENAME.passive)}</b><span>Anyone who stops looking, at any stage. Four tiers by how recently they clicked or opened an email.</span></div>`;
+document.getElementById("wantcards").innerHTML = DATA.stages.map(stageCard).join("");
+document.getElementById("wantcards").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-open-stage]"); if (!b) return;
+  document.getElementById("d-stages").open = true; pickStage(b.dataset.openStage, true);
+});
 </script>
 </div>
 </div>
