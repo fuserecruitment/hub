@@ -123,7 +123,10 @@ Match `automation-finder/index.html`, the reference tool page.
   with the job prompts, with `BLOG_FACTS` in place of `JOB_FACTS`.
   `/api/caption` is sent with no `jobId` for blogs; the worker accepts that
   as long as there's a prompt.
-- **Top talent** post type (`data-type="talent"`): pick one candidate from
+- **Top talent** post type (`data-type="talent"`). Switched on and off by
+  `TALENT_READY` in the page: while it's `false` the sidebar button is
+  disabled and shows "Soon" (set to `false` on 2 Dec 2026 until the "Get top
+  talent" flow and `POWER_AUTOMATE_TALENT_URL` secret exist). Pick one candidate from
   the Top Talent Campaign Planner's Candidate Pool (Bullhorn Top Talent
   export). Source: the "Get top talent" flow (FLOW_SPEC.md section 5), a
   copy of the planner's `getAllCandidates` flow that sends only pool members

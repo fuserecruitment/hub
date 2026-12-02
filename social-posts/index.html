@@ -421,6 +421,10 @@ const EXCERPT_CHARS = 1200;       // how much of each ad goes into a roundup pro
 const BLOGS_CACHE_MINUTES = 60;
 const BLOG_PROMPT_CHARS = 9000;   // most of a blog post's text that goes into the prompt
 const TALENT_CACHE_MINUTES = 60;
+/* Top talent stays switched off (shown as "Soon") until its "Get top talent"
+   flow and the worker's POWER_AUTOMATE_TALENT_URL secret are set up
+   (FLOW_SPEC.md section 5). Change to true to switch it on. */
+const TALENT_READY = false;
 
 /* Keys must match the worker's lists (worker/src/index.js). One ticked job
    uses the `single` wording, two or more use `multi` (a roundup), and blog
@@ -994,6 +998,11 @@ function setType(type) {
   else if (type === 'talent' && !state.talentLoaded) loadTalent(false);
   else renderList();
   refreshPanel();
+}
+if (!TALENT_READY) {
+  const b = document.querySelector('[data-type="talent"]');
+  b.disabled = true;
+  b.insertAdjacentHTML('beforeend', ' <span class="soon">Soon</span>');
 }
 document.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
 
