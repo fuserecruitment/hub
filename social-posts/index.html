@@ -199,6 +199,7 @@
   .prompt-box{margin:0 0 16px;padding:12px 14px;background:var(--steel);border-radius:var(--radius-md);}
   .prompt-box .tip{margin-top:8px;}
   .prompt-box textarea.prompt{background:var(--white);}
+  #tBlurb{white-space:pre-line;}
   .edited-pill{margin-left:6px;font-size:11px;font-weight:600;border-radius:100px;padding:2px 8px;background:var(--blue);color:#fff;}
 
   .placeholder{text-align:center;padding:48px 20px;color:var(--ink-soft);}
@@ -424,7 +425,7 @@ const TALENT_CACHE_MINUTES = 60;
 /* Top talent stays switched off (shown as "Soon") until its "Get top talent"
    flow and the worker's POWER_AUTOMATE_TALENT_URL secret are set up
    (FLOW_SPEC.md section 5). Change to true to switch it on. */
-const TALENT_READY = false;
+const TALENT_READY = true;
 
 /* Keys must match the worker's lists (worker/src/index.js). One ticked job
    uses the `single` wording, two or more use `multi` (a roundup), and blog
@@ -882,13 +883,26 @@ function toList(v, splitOn) {
   return String(v || '').split(splitOn).map(x => x.replace(/^[-*\u2022]\s*/, '').trim()).filter(Boolean);
 }
 
+/* The planner's blurb can hold the dot points, as plain text or as rich
+   text (HTML). Turn it into plain text with "- " dot points and keep the
+   line breaks. */
+function blurbText(v) {
+  const raw = String(v || '').trim();
+  if (!/<[a-z][\s\S]*>/i.test(raw)) return raw;
+  const doc = new DOMParser().parseFromString(raw, 'text/html');
+  doc.querySelectorAll('li').forEach(li => { li.prepend('- '); li.append('\n'); });
+  doc.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+  doc.querySelectorAll('p,div,h1,h2,h3,h4,ul,ol').forEach(el => el.append('\n'));
+  return (doc.body.textContent || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function tidyTalent(c) {
   return {
     id: String(c.candidateId || ''), title: String(c.currentTitle || ''),
     location: String(c.state || ''), industry: String(c.industry || ''),
     status: String(c.poolStatus || ''), added: String(c.promptDate || '').slice(0, 10),
     skills: toList(c.skills, /[,;|\n]/), points: toList(c.bullets, /\n/),
-    blurb: String(c.blurb || '').trim(),
+    blurb: blurbText(c.blurb),
   };
 }
 

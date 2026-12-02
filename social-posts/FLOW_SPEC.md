@@ -313,7 +313,13 @@ planner has ever used.
 
 **From**: `body('In_the_pool')`. **Map**: these keys, exactly as written
 (the page and the worker read them). On the right, pick the matching
-column from the planner's list, or the field from its Select:
+column from the planner's list, or the field from its Select.
+
+In Fuse's planner flow (checked 3 Dec 2026) the Select calls the ID `id`
+and the role `title`, so those two are `item()?['id']` and
+`item()?['title']`; the rest use the same names (`item()?['state']` and so
+on). If they're mapped to names that don't exist, every candidate arrives
+without an ID or title and the worker drops them all (0 candidates).
 
 | Key | What it is |
 |---|---|
@@ -322,7 +328,7 @@ column from the planner's list, or the field from its Select:
 | state | Location (state) |
 | industry | Industry |
 | skills | Skills (text, or a list) |
-| bullets | Key points (text, one per line) |
+| bullets | Key points (text, one per line). Optional: leave it out if the planner keeps its dot points in the blurb, as Fuse's does |
 | blurb | The write-up used in the Top Talent emails |
 | poolStatus | Pool status |
 | promptDate | Date added to the pool (optional) |
