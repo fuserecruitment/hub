@@ -147,7 +147,12 @@
   .list-card{position:sticky;top:20px;margin-bottom:0;}
   .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
   .filters select{font-size:13px;padding:8px 10px;}
-  .filters #fCat{grid-column:1 / -1;}
+  .filters #fCat, .filters #fTStatus{grid-column:1 / -1;}
+  .add-row{display:flex;justify-content:flex-end;margin:0 0 8px;}
+  #manualForm{background:var(--steel);border:1px solid var(--line);border-radius:var(--radius-md);padding:12px 14px;margin:0 0 10px;}
+  #manualForm input, #manualForm select, #manualForm textarea{background:var(--white);margin-bottom:10px;}
+  #manualForm .tip{margin:0 0 10px;}
+  .form-actions{display:flex;gap:8px;flex-wrap:wrap;}
   .count{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-soft);margin:0 0 8px;}
   .jobs{list-style:none;margin:0;padding:0;max-height:calc(100vh - 300px);min-height:260px;overflow:auto;}
   .job-row{
@@ -316,6 +321,31 @@
             <p class="tip">Only use testimonials Fuse is allowed to share. Without the tick, posts say "a client" or "a candidate" and never name the person or company.</p>
           </div>
           <div id="listBits">
+          <div class="add-row" id="manualBits" hidden>
+            <button class="link-btn" type="button" id="manualOpen">+ Add a candidate yourself</button>
+          </div>
+          <div id="manualForm" hidden>
+            <span class="field-label">Add a candidate yourself</span>
+            <p class="tip">For someone who isn't in the Top Talent pool. Leave out their name, employers and contact details. They're only kept on this page until you leave or refresh it.</p>
+            <label class="field-label" for="mTitle">Role they're looking for</label>
+            <input type="text" id="mTitle" maxlength="120" placeholder="e.g. Senior Claims Consultant">
+            <label class="field-label" for="mRef">Candidate ID (optional)</label>
+            <input type="text" id="mRef" maxlength="20" placeholder="e.g. their Bullhorn ID, for employers to quote">
+            <label class="field-label" for="mState">Location (optional)</label>
+            <select id="mState">
+              <option value="">Not given</option>
+              <option>NSW</option><option>VIC</option><option>QLD</option><option>WA</option>
+              <option>SA</option><option>TAS</option><option>ACT</option><option>NT</option>
+            </select>
+            <label class="field-label" for="mInd">Industry (optional)</label>
+            <input type="text" id="mInd" maxlength="80" placeholder="e.g. Insurance">
+            <label class="field-label" for="mBlurb">About them</label>
+            <textarea id="mBlurb" rows="6" maxlength="3000" placeholder="Experience, skills and what they're after. Dot points are fine, e.g.&#10;- 8 years in commercial claims&#10;- Strong negotiator&#10;- Available in 2 weeks"></textarea>
+            <div class="form-actions">
+              <button class="btn small" type="button" id="manualAdd">Add and tick</button>
+              <button class="btn secondary small" type="button" id="manualCancel">Cancel</button>
+            </div>
+          </div>
           <input type="search" id="q" placeholder="Search title, location or reference" autocomplete="off">
           <div class="filters">
             <select id="fState" aria-label="Location"><option value="">All locations</option></select>
@@ -323,6 +353,7 @@
             <select id="fCat" aria-label="Category" hidden><option value="">All categories</option></select>
             <select id="fTInd" aria-label="Industry" hidden><option value="">All industries</option></select>
             <select id="fTState" aria-label="Location" hidden><option value="">All locations</option></select>
+            <select id="fTStatus" aria-label="Top Talent status" hidden><option value="">All statuses</option></select>
           </div>
           <div class="count"><span id="count">Loading jobs</span><button class="link-btn" type="button" id="refreshJobs">Refresh</button></div>
           <ul class="jobs" id="jobs" aria-label="Job results" aria-live="polite"></ul>
@@ -669,7 +700,7 @@ WHO IS POSTING
 {{poster}}
 
 THE CANDIDATE
-Candidate ID: {{id}} (employers can quote this to ask about them)
+Candidate ID: {{id}}
 Current or most recent role: {{title}}
 Location: {{location}}
 Industry: {{industry}}
@@ -751,7 +782,7 @@ const TYPES = {
   },
   talent: {
     title: 'Introduce top talent on social.',
-    text: 'Tick one candidate from the Top Talent pool for their own post, or up to 10 for a roundup. Choose the platform and angle, and get two anonymous caption drafts to edit and post.',
+    text: 'Tick one candidate from the Top Talent pool (or add your own) for their own post, or up to 10 for a roundup. Choose the platform and angle, and get two anonymous caption drafts to edit and post.',
     list: 'Top talent',
     search: 'Search role, skills or candidate ID',
     emptyTitle: 'Tick a candidate to get started',
@@ -784,6 +815,12 @@ const WORK_TYPES = { FULL_TIME: 'Full time', PART_TIME: 'Part time', CONTRACTOR:
 let JOBS = [];
 let BLOGS = [];
 let TALENT = [];
+/* Candidates people add by hand (not in the pool). Kept on the page only,
+   never saved or sent anywhere except in the prompt. */
+let MANUAL_TALENT = [];
+let manualCount = 0;
+const MANUAL_STATUS = 'Added by you';
+function allTalent() { return MANUAL_TALENT.concat(TALENT); }
 const state = {
   type: 'jobs',        // 'jobs', 'blogs' or 'talent'
   shown: LIST_PAGE,    // how many rows of the list are showing ("Show more" adds LIST_PAGE)
@@ -808,7 +845,7 @@ function fmtDate(iso) { const d = new Date(iso); return iso && !isNaN(d) ? d.toL
 function daysAgo(iso) { const d = new Date(iso); return isNaN(d) ? 999 : Math.floor((Date.now() - d) / 86400000); }
 function pickedJobs() { return state.picked.map(id => JOBS.find(j => j.id === id)).filter(Boolean); }
 function selectedBlog() { return BLOGS.find(b => b.id === state.blogId) || null; }
-function pickedTalent() { return state.talentPicked.map(id => TALENT.find(c => c.id === id)).filter(Boolean); }
+function pickedTalent() { const all = allTalent(); return state.talentPicked.map(id => all.find(c => c.id === id)).filter(Boolean); }
 function selectedTalent() { const t = pickedTalent(); return t.length === 1 ? t[0] : null; }
 function hasContent() {
   if (state.type === 'blogs') return !!selectedBlog();
@@ -927,7 +964,7 @@ function showMoreRow(total) {
   return `<li class="more"><button type="button" class="btn secondary small" id="showMore">Show ${Math.min(LIST_PAGE, total - state.shown)} more (${state.shown} of ${total} shown)</button></li>`;
 }
 
-['q', 'fState', 'fType', 'fCat', 'fTInd', 'fTState'].forEach(id => $(id).addEventListener('input', () => { state.shown = LIST_PAGE; renderList(); }));
+['q', 'fState', 'fType', 'fCat', 'fTInd', 'fTState', 'fTStatus'].forEach(id => $(id).addEventListener('input', () => { state.shown = LIST_PAGE; renderList(); }));
 $('refreshJobs').addEventListener('click', () => {
   if (state.type === 'blogs') loadBlogs(true);
   else if (state.type === 'talent') loadTalent(true);
@@ -938,7 +975,7 @@ $('jobs').addEventListener('click', (e) => {
   if (e.target.closest('#olderBlogs')) { loadOlderBlogs(); return; }
   const b = e.target.closest('.job-row'); if (!b) return;
   if (state.type === 'blogs') { if (BLOGS.some(x => x.id === b.dataset.id)) selectBlog(b.dataset.id); return; }
-  if (state.type === 'talent') { if (TALENT.some(x => x.id === b.dataset.id)) toggleTalent(b.dataset.id); return; }
+  if (state.type === 'talent') { if (allTalent().some(x => x.id === b.dataset.id)) toggleTalent(b.dataset.id); return; }
   if (JOBS.some(x => x.id === b.dataset.id)) togglePick(b.dataset.id);
 });
 
@@ -1095,7 +1132,7 @@ function blurbText(v) {
 
 function tidyTalent(c) {
   return {
-    id: String(c.candidateId || ''), title: String(c.currentTitle || ''),
+    id: String(c.candidateId || ''), ref: String(c.candidateId || ''), title: String(c.currentTitle || ''),
     location: String(c.state || ''), industry: String(c.industry || ''),
     status: String(c.poolStatus || ''), added: String(c.promptDate || '').slice(0, 10),
     skills: toList(c.skills, /[,;|\n]/), points: toList(c.bullets, /\n/),
@@ -1138,39 +1175,49 @@ async function loadTalent(force) {
   TALENT = (data.candidates || []).map(tidyTalent).filter(c => c.id && c.title)
     .sort((a, b) => b.added.localeCompare(a.added) || a.title.localeCompare(b.title));
   state.talentLoaded = true;
-  // Drop ticks for candidates who have left the pool.
-  state.talentPicked = state.talentPicked.filter(id => TALENT.some(c => c.id === id));
-  const fill = (id, label, values) => {
-    const keep = $(id).value;
-    $(id).innerHTML = `<option value="">${label}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
-    $(id).value = values.includes(keep) ? keep : '';
-  };
-  fill('fTInd', 'All industries', [...new Set(TALENT.map(c => c.industry).filter(Boolean))].sort());
-  fill('fTState', 'All locations', [...new Set(TALENT.map(c => c.location).filter(Boolean))].sort());
+  // Drop ticks for candidates who have left the pool (keep ones added by hand).
+  state.talentPicked = state.talentPicked.filter(id => allTalent().some(c => c.id === id));
+  fillTalentFilters();
   if (state.type !== 'talent') return;
   renderList();
   refreshPanel();
 }
 
+function fillTalentFilters() {
+  const all = allTalent();
+  const fill = (id, label, values) => {
+    const keep = $(id).value;
+    $(id).innerHTML = `<option value="">${label}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
+    $(id).value = values.includes(keep) ? keep : '';
+  };
+  fill('fTInd', 'All industries', [...new Set(all.map(c => c.industry).filter(Boolean))].sort());
+  fill('fTState', 'All locations', [...new Set(all.map(c => c.location).filter(Boolean))].sort());
+  fill('fTStatus', 'All statuses', [...new Set(all.map(c => c.status).filter(Boolean))].sort());
+}
+
+/* How a candidate's ID is shown. People added by hand may not have one. */
+function talentRefText(c) { return c.ref ? 'ID ' + c.ref : 'No candidate ID'; }
+
 function filteredTalent() {
-  const q = $('q').value.trim().toLowerCase(), ind = $('fTInd').value, st = $('fTState').value;
-  return TALENT.filter(c => (!ind || c.industry === ind) && (!st || c.location === st) &&
-    (!q || [c.id, c.title, c.industry, c.skills.join(' '), c.blurb].join(' ').toLowerCase().includes(q)));
+  const q = $('q').value.trim().toLowerCase(), ind = $('fTInd').value, st = $('fTState').value, status = $('fTStatus').value;
+  return allTalent().filter(c => (!ind || c.industry === ind) && (!st || c.location === st) && (!status || c.status === status) &&
+    (!q || [c.ref, c.title, c.industry, c.skills.join(' '), c.blurb].join(' ').toLowerCase().includes(q)));
 }
 
 function renderTalentList() {
   const list = filteredTalent();
-  let count = list.length === TALENT.length ? `${TALENT.length} candidates` : `${list.length} of ${TALENT.length} candidates`;
+  const total = allTalent().length;
+  let count = list.length === total ? `${total} candidates` : `${list.length} of ${total} candidates`;
   if (state.talentPicked.length) count += ` · ${state.talentPicked.length} of ${MAX_TALENT_PICK} ticked`;
   $('count').textContent = count;
-  if (!TALENT.length) { $('jobs').innerHTML = '<li class="empty">No candidates found in the Top Talent pool.</li>'; return; }
+  if (!total) { $('jobs').innerHTML = '<li class="empty">No candidates found in the Top Talent pool.</li>'; return; }
   if (!list.length) { $('jobs').innerHTML = '<li class="empty">No candidates match. Try a different search.</li>'; return; }
   $('jobs').innerHTML = list.slice(0, state.shown).map(c => {
     const on = state.talentPicked.includes(c.id);
     return `
     <li><button type="button" class="job-row${on ? ' ticked' : ''}" data-id="${esc(c.id)}" aria-pressed="${on}">
       <div class="row-title"><span class="row-name"><span class="tick" aria-hidden="true">${on ? '&#10003;' : ''}</span><span>${esc(c.title)}</span></span>${c.status ? `<span class="pill">${esc(c.status)}</span>` : ''}</div>
-      <div class="row-meta">${[c.location, c.industry].filter(Boolean).map(esc).join(' &middot; ')}${c.location || c.industry ? ' &middot; ' : ''}ID ${esc(c.id)}</div>
+      <div class="row-meta">${[c.location, c.industry].filter(Boolean).map(esc).join(' &middot; ')}${c.location || c.industry ? ' &middot; ' : ''}${esc(talentRefText(c))}</div>
     </button></li>`;
   }).join('') + showMoreRow(list.length);
 }
@@ -1199,7 +1246,7 @@ function renderTalentPicked() {
   $('talentPickedTitle').textContent = `Your candidates (${list.length})`;
   $('talentPicked').innerHTML = list.map(c => `
     <li>
-      <div><div class="picked-name">${esc(c.title)}</div><div class="row-meta">${[c.location, c.industry].filter(Boolean).map(esc).join(' &middot; ')}${c.location || c.industry ? ' &middot; ' : ''}ID ${esc(c.id)}</div></div>
+      <div><div class="picked-name">${esc(c.title)}</div><div class="row-meta">${[c.location, c.industry].filter(Boolean).map(esc).join(' &middot; ')}${c.location || c.industry ? ' &middot; ' : ''}${esc(talentRefText(c))}</div></div>
       <button type="button" class="link-btn" data-tremove="${esc(c.id)}" aria-label="Remove ${esc(c.title)}">Remove</button>
     </li>`).join('');
 }
@@ -1220,13 +1267,46 @@ function talentExcerpt(text) {
 
 function showTalentDetails(c) {
   $('tTitle').textContent = c.title;
-  $('tRef').textContent = 'Candidate ID ' + c.id;
+  $('tRef').textContent = c.ref ? 'Candidate ID ' + c.ref : 'Added by you, no candidate ID';
   $('tFacts').innerHTML = [c.location, c.industry, c.status].filter(Boolean).map(f => `<span class="pill">${esc(f)}</span>`).join('');
   $('tBlurb').textContent = c.blurb || 'No write-up for this candidate yet.';
   $('tSkills').innerHTML = c.skills.slice(0, 12).map(sk => `<span class="pill">${esc(sk)}</span>`).join('');
   $('tPointsBox').hidden = !c.points.length;
   $('tPoints').textContent = c.points.map(p => '- ' + p).join('\n');
 }
+
+/* ---------- Adding a candidate by hand ---------- */
+function showManualForm(open) {
+  $('manualForm').hidden = !open;
+  $('manualBits').hidden = open || state.type !== 'talent';
+  if (open) $('mTitle').focus();
+}
+$('manualOpen').addEventListener('click', () => showManualForm(true));
+$('manualCancel').addEventListener('click', () => showManualForm(false));
+$('manualAdd').addEventListener('click', () => {
+  const title = $('mTitle').value.trim(), blurb = $('mBlurb').value.trim();
+  const ref = $('mRef').value.trim().replace(/^ID\s*/i, '');
+  if (!title) { toast('Add the role they\'re looking for'); $('mTitle').focus(); return; }
+  if (blurb.length < 20) { toast('Add a few lines about them, so the AI has something to work with'); $('mBlurb').focus(); return; }
+  const inPool = ref && TALENT.find(c => c.ref === ref);
+  if (inPool) {
+    // Already in the pool: tick that one rather than adding a copy.
+    if (!state.talentPicked.includes(inPool.id)) toggleTalent(inPool.id);
+    toast(`Candidate ${ref} is already in the pool, so it's been ticked`);
+  } else {
+    if (state.talentPicked.length >= MAX_TALENT_PICK) { toast(`You can include up to ${MAX_TALENT_PICK} candidates in one post`); return; }
+    const c = {
+      id: 'manual-' + (++manualCount), ref, title, location: $('mState').value, industry: $('mInd').value.trim(),
+      status: MANUAL_STATUS, added: '', skills: [], points: [], blurb,
+    };
+    MANUAL_TALENT.unshift(c);
+    fillTalentFilters();
+    toggleTalent(c.id);
+  }
+  ['mTitle', 'mRef', 'mInd', 'mBlurb'].forEach(id => { $(id).value = ''; });
+  $('mState').value = '';
+  showManualForm(false);
+});
 
 /* ---------- Post type ---------- */
 function setType(type) {
@@ -1250,6 +1330,8 @@ function setType(type) {
   $('fCat').hidden = type !== 'blogs';
   $('fTInd').hidden = type !== 'talent';
   $('fTState').hidden = type !== 'talent';
+  $('fTStatus').hidden = type !== 'talent';
+  showManualForm(false);
   $('testiForm').hidden = type !== 'testimonials';
   $('listBits').hidden = type === 'testimonials';
   $('q').value = '';
@@ -1453,7 +1535,7 @@ function buildPrompt(o) {
       theme: o.theme ? `Theme of the post: ${o.theme}\n` : '',
       candidates: list.map((c, i) => [
         `${i + 1}. ${c.title}`,
-        `Candidate ID: ${c.id}`,
+        `Candidate ID: ${c.ref || 'Not given'}`,
         `Location: ${c.location || 'Not given'}`,
         `Industry: ${c.industry || 'Not given'}`,
         `About them: ${talentExcerpt(c.blurb) || 'Not given'}`,
@@ -1464,7 +1546,8 @@ function buildPrompt(o) {
     template = TALENT_PROMPT_TEMPLATE;
     vals = {
       platformGuide, angleGuide, poster: posterLine(o), notes,
-      id: c.id, title: c.title, location: c.location || 'Not given', industry: c.industry || 'Not given',
+      id: c.ref ? `${c.ref} (employers can quote this to ask about them)` : 'Not given (employers should contact the person posting)',
+      title: c.title, location: c.location || 'Not given', industry: c.industry || 'Not given',
       skills: c.skills.join(', ') || 'Not given',
       points: c.points.length ? c.points.map(p => '- ' + p).join('\n') : 'None given',
       blurb: c.blurb || 'Not given',

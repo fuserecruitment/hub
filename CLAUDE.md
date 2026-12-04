@@ -157,6 +157,18 @@ Match `automation-finder/index.html`, the reference tool page.
   `ANGLES.talent`) with `TALENT_FACTS` (keep the candidate anonymous). The
   AI Builder wrapper also forbids identifying candidates. Posts invite
   employers to quote the candidate ID.
+- Top talent filters: industry, location and pool status (`fTStatus`; in
+  Dec 2026 the pool had "Queued for Top Talent" ~1,156, "Priority for Top
+  Talent" ~84 and "Secondary Top Talent Pool" 1).
+- **Add a candidate yourself** (`#manualForm`, added 4 Dec 2026): for
+  someone not in the pool. Role, optional candidate ID, location, industry
+  and "About them". Kept in `MANUAL_TALENT` on the page only (never saved or
+  sent anywhere except in the prompt), listed first with the status "Added
+  by you", ticked straight away, and mixed freely with pool candidates in a
+  roundup. `allTalent()` is the pool plus these. Each candidate has `id`
+  (the internal key, `manual-N` for these) and `ref` (the candidate ID shown
+  and put in the prompt, may be blank: the prompt then says "Not given").
+  An ID that's already in the pool just ticks that candidate.
 - The Top Talent pool is kept for up to a day: in each browser's
   localStorage (`fuseSocial.talent`, `TALENT_CACHE_MINUTES`) and in the
   worker's memory (`TALENT_CACHE_MS`, shared by everyone). It refreshes by
