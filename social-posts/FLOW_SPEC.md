@@ -66,7 +66,21 @@ Uses the **HTTP** action (Premium).
 
 ### Add new jobs, update changed ones
 
-4. **Apply to each** over `outputs('Sitemap_urls')`. Settings: Concurrency 4.
+First work out which jobs are new or changed, so the loop only runs for
+those (a run with no changes is about 10 actions instead of 1,000+):
+
+- **Select** `Known`: from `body('Get_open_jobs')?['value']`, Map (text mode):
+  `concat(item()?['JobKey'], '|', if(empty(item()?['LastModified']), '', formatDateTime(addHours(item()?['LastModified'], 12), 'yyyy-MM-dd')))`
+- **Filter array** `Changed`: from `outputs('Sitemap_urls')`, where
+  `contains(body('Known'), concat(first(skip(reverse(split(xpath(item(), 'string(//*[local-name()="loc"])'), '/')), 1)), '|', formatDateTime(addHours(xpath(item(), 'string(//*[local-name()="lastmod"])'), 12), 'yyyy-MM-dd')))`
+  is equal to `false`.
+
+Both compare the date only: the sitemap only gives a date (always
+`T00:00:00+00:00`), and SharePoint can hand LastModified back in another
+format. Adding 12 hours first keeps a date stored as midnight Australian
+time on the right day.
+
+4. **Apply to each** over `body('Changed')`. Settings: Concurrency 4.
    Inside it:
    1. **Compose** `Loc`: `xpath(item(), 'string(//*[local-name()="loc"])')`
    2. **Compose** `Lastmod`: `xpath(item(), 'string(//*[local-name()="lastmod"])')`
@@ -74,7 +88,9 @@ Uses the **HTTP** action (Premium).
       `first(skip(reverse(split(outputs('Loc'), '/')), 1))`
    4. **Filter array** `Existing`: from `body('Get_open_jobs')?['value']`,
       where `item()?['JobKey']` is equal to `outputs('Key')`.
-   5. **Condition**: `length(body('Existing'))` is equal to 0, **or**
+   5. **Condition** `New or changed` (set to **Or**, not And: with And,
+      edited ads were never updated; fixed 4 Dec 2026):
+      `length(body('Existing'))` is equal to 0, **or**
       `first(body('Existing'))?['LastModified']` is not equal to `outputs('Lastmod')`.
       - **If yes:**
         1. **HTTP** `Get job page`: GET `outputs('Loc')`, header
@@ -119,7 +135,7 @@ Uses the **HTTP** action (Premium).
 7. **Apply to each** over `body('Gone')`: **Update item**, Status = Closed.
 
 The first run reads all ~235 job pages and takes a while. After that, a run
-usually opens only a handful.
+usually loops over only a handful of jobs, often none.
 
 ## 2. Get jobs
 
