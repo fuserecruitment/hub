@@ -122,6 +122,7 @@
   .btn:disabled{background:var(--concrete);cursor:default;}
   .btn.secondary{background:var(--white);color:var(--ink);border:1px solid var(--line);padding:11px 17px;}
   .btn.secondary:hover{border-color:var(--blue);background:var(--white);}
+  .btn.secondary:disabled{background:var(--steel);color:var(--ink-soft);border-color:var(--line);opacity:.7;}
   .btn.small{padding:8px 12px;font-size:13px;}
   .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
@@ -211,6 +212,18 @@
   .draft-label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);}
   .draft textarea{background:var(--white);min-height:180px;font-size:14px;}
   .tip{font-size:13px;color:var(--ink-soft);margin-top:10px;}
+
+  /* ---------- Image ---------- */
+  #imageCard .intro-line{font-size:14px;color:var(--ink-soft);margin-bottom:14px;}
+  .image-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:16px;}
+  .image-fields textarea, .image-fields input{margin-bottom:12px;}
+  .image-fields .bad{border-color:var(--warn);}
+  .point-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  .point-head .field-label{margin:0;}
+  .point-head select{width:auto;font-size:12.5px;padding:5px 8px;}
+  .image-preview{position:sticky;top:20px;}
+  .image-preview canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:12px;}
+  .image-issues{list-style:none;margin:0 0 12px;padding:10px 14px;background:#FBECEC;border:1px solid #EBC5C5;border-radius:var(--radius-md);color:var(--warn);font-size:13px;}
   textarea.prompt{min-height:300px;font-size:13px;margin:10px 0;}
   .prompt-box{margin:0 0 16px;padding:12px 14px;background:var(--steel);border-radius:var(--radius-md);}
   .prompt-box .tip{margin-top:8px;}
@@ -235,6 +248,8 @@
     .jobs{max-height:420px;}
   }
   @media(max-width:860px){
+    .image-split{grid-template-columns:1fr;}
+    .image-preview{position:static;}
     .shell{flex-direction:column;}
     .sidebar{width:100%;height:auto;position:relative;}
     .workspace{padding:24px 16px 60px;}
@@ -481,6 +496,36 @@
               <div class="status" id="genStatus" role="status" aria-live="polite"></div>
               <div id="drafts" class="drafts" aria-live="polite"></div>
             </div>
+
+            <div class="card" id="imageCard" hidden>
+              <div class="card-label">Image</div>
+              <p class="intro-line">Turn the post into a branded image with a heading and four points. The AI writes the text, and you can change any of it.</p>
+              <div class="btn-row">
+                <button class="btn" type="button" id="imageWrite">Write my image text</button>
+                <button class="link-btn" type="button" id="imageSelf">Or type it yourself</button>
+              </div>
+              <div class="status" id="imageStatus" role="status" aria-live="polite"></div>
+              <div class="image-split" id="imageEditor" hidden>
+                <div class="image-fields">
+                  <label class="field-label" for="imHeading">Heading (2 or 3 lines)</label>
+                  <textarea id="imHeading" rows="2" maxlength="120"></textarea>
+                  <label class="field-label" for="imSub" id="imSubLabel">Subheading (up to 2 lines)</label>
+                  <textarea id="imSub" rows="2" maxlength="200"></textarea>
+                  <label class="field-label" for="imLead">Line leading into the points</label>
+                  <input type="text" id="imLead" maxlength="80">
+                  <div id="imPoints"></div>
+                </div>
+                <div class="image-preview">
+                  <canvas id="imageCanvas" width="1080" height="1350" role="img" aria-label="Preview of your image"></canvas>
+                  <ul class="image-issues" id="imageIssues" hidden></ul>
+                  <div class="btn-row">
+                    <button class="btn small" type="button" id="imageDownload">Download image</button>
+                    <button class="btn secondary small" type="button" id="imageCopy">Copy image</button>
+                  </div>
+                  <p class="tip">Open your post first, then copy the image and paste it in with Ctrl+V, or upload the download. Check every point against the blog post before you post.</p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -495,6 +540,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
+<script src="post-image.js"></script>
 <script>
 /* =====================================================================
    SETTINGS
@@ -757,6 +803,41 @@ ${WRITING_RULES}
 ${TALENT_FACTS}
 
 ${OUTPUT_RULES}`;
+
+/* The text on the image (post-image.js draws it). Sent to the same "Write
+   caption" flow as the captions. The reply is read by parseImageText(), so
+   keep the labels in OUTPUT the same in both. */
+const BLOG_IMAGE_PROMPT_TEMPLATE = `You are helping someone at Fuse Recruitment turn one of Fuse's blog posts into a single social media image. The post is the text that goes on the image, and there is only one version.
+
+THE TEXT ON THE IMAGE
+Space is very tight, so keep to these lengths. Shorter is better than longer.
+- Heading: 4 to 6 words, 25 to 45 characters. The topic, said clearly. Use Title Case. No full stop.
+- Subheading: one sentence of 10 to 15 words, under 95 characters. Why it matters to the reader.
+- Lead-in: 3 to 5 words ending in a colon, such as "Four practical tips:". It must suit the four points.
+- Four points: 4 to 7 words each, never more than 45 characters. Prefer short words. Each one is a complete, useful takeaway from the post that makes sense on its own. Start all four the same way (for example, all with a verb). No full stop at the end.
+{{notes}}
+THE BLOG POST
+Title: {{title}}
+Category: {{categories}}
+Summary: {{summary}}
+
+Full post:
+"""
+{{text}}
+"""
+
+${WRITING_RULES}
+${BLOG_FACTS}
+
+OUTPUT
+Write one version only, as exactly these 7 lines with these labels, and nothing else:
+HEADING: ...
+SUBHEADING: ...
+LEAD: ...
+POINT 1: ...
+POINT 2: ...
+POINT 3: ...
+POINT 4: ...`;
 
 /* Page wording for each post type. */
 const TYPES = {
@@ -1457,6 +1538,7 @@ function refreshPanel() {
   if (talent) showTalentDetails(talent);
   if (talentList.length > 1) renderTalentPicked();
   if (testi) showTestimonial(testi);
+  refreshImage(blog);
   if (mode !== state.shownMode) { state.shownMode = mode; renderChips(); }
   updatePrompt();
 }
@@ -1707,6 +1789,133 @@ async function copyText(text, msg) {
   }
   toast(ok ? msg : 'Could not copy. Select the text and press Ctrl+C.');
 }
+
+/* ---------- Image (blog posts so far) ----------
+   post-image.js draws the image and knows the template's rules. The text
+   belongs to one blog post and is cleared when another is picked. */
+const IMAGE_ICONS = Object.keys(PostImage.ICONS);
+const image = { forId: null, busy: 0 };   // busy: the number of the latest request, 0 when idle
+let imageRequests = 0;
+
+$('imPoints').innerHTML = [0, 1, 2, 3].map(i => `
+  <div class="point-head"><label class="field-label" for="imPoint${i}">Point ${i + 1}</label>
+    <select id="imIcon${i}" aria-label="Icon for point ${i + 1}">${IMAGE_ICONS.map(k => `<option value="${k}">${esc(PostImage.ICONS[k].label)}</option>`).join('')}</select></div>
+  <textarea id="imPoint${i}" rows="2" maxlength="120"></textarea>`).join('');
+
+function imageText() {
+  return {
+    heading: $('imHeading').value, sub: $('imSub').value, lead: $('imLead').value,
+    points: [0, 1, 2, 3].map(i => ({ text: $('imPoint' + i).value, icon: $('imIcon' + i).value })),
+  };
+}
+function setImageText(d) {
+  $('imHeading').value = d.heading || ''; $('imSub').value = d.sub || ''; $('imLead').value = d.lead || '';
+  [0, 1, 2, 3].forEach(i => { $('imPoint' + i).value = (d.points || [])[i] || ''; });
+}
+
+function refreshImage(blog) {
+  $('imageCard').hidden = !blog;
+  const id = blog ? blog.id : null;
+  if (id === image.forId) return;
+  image.forId = id;
+  image.busy = 0;
+  setImageText({});
+  [0, 1, 2, 3].forEach(i => { $('imIcon' + i).value = IMAGE_ICONS[i]; });
+  $('imageEditor').hidden = true;
+  $('imageSelf').hidden = false;
+  $('imageWrite').disabled = false; $('imageWrite').textContent = 'Write my image text';
+  $('imageStatus').className = 'status'; $('imageStatus').textContent = '';
+}
+
+async function drawImage() {
+  await PostImage.ready;
+  const d = imageText(), issues = PostImage.check(d), noSub = PostImage.hidesSub(d);
+  PostImage.draw($('imageCanvas'), d);
+  $('imSub').disabled = noSub;
+  $('imSubLabel').textContent = noSub ? 'Subheading (not used with a 3-line heading)' : 'Subheading (up to 2 lines)';
+  const bad = new Set(issues.map(x => x.field));
+  Object.entries({ heading: 'imHeading', sub: 'imSub', lead: 'imLead', point0: 'imPoint0', point1: 'imPoint1', point2: 'imPoint2', point3: 'imPoint3' })
+    .forEach(([k, id]) => $(id).classList.toggle('bad', bad.has(k)));
+  $('imageIssues').hidden = !issues.length;
+  $('imageIssues').innerHTML = issues.map(x => `<li>${esc(x.text)}</li>`).join('');
+  $('imageDownload').disabled = $('imageCopy').disabled = issues.length > 0;
+}
+function openImageEditor() {
+  $('imageEditor').hidden = false;
+  $('imageSelf').hidden = true;
+  return drawImage();
+}
+$('imageEditor').addEventListener('input', drawImage);
+$('imageSelf').addEventListener('click', () => { openImageEditor(); $('imHeading').focus(); });
+
+function buildImagePrompt(b) {
+  const notes = $('notes').value.trim();
+  const vals = {
+    notes: notes ? `Also keep in mind: ${notes}\n` : '',
+    title: b.title, categories: b.categories.join(', ') || 'Not given', summary: b.summary || 'Not given',
+    text: b.text.length > BLOG_PROMPT_CHARS ? b.text.slice(0, BLOG_PROMPT_CHARS).replace(/\s+\S*$/, '') + ' ...' : b.text,
+  };
+  return BLOG_IMAGE_PROMPT_TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '');
+}
+
+/* Reads the labelled lines the AI sends back. Returns null if any are
+   missing. If it sends two versions, the first is used. */
+function parseImageText(reply) {
+  const found = {};
+  String(reply || '').split(/\r?\n/).forEach(line => {
+    const m = line.match(/^[\s*#>-]*(HEADING|SUBHEADING|LEAD|POINT\s*[1-4])[\s*]*:[\s*]*(.+)$/i);
+    if (!m) return;
+    const key = m[1].toUpperCase().replace(/\s+/g, '');
+    const text = m[2].replace(/\*+/g, '').trim().replace(/^["\u201c](.*)["\u201d]$/, '$1');
+    if (text && !found[key]) found[key] = text;
+  });
+  const points = [1, 2, 3, 4].map(n => (found['POINT' + n] || '').replace(/\.$/, ''));
+  if (!found.HEADING || !found.LEAD || points.some(p => !p)) return null;
+  return { heading: found.HEADING.replace(/\.$/, ''), sub: found.SUBHEADING || '', lead: found.LEAD, points };
+}
+
+$('imageWrite').addEventListener('click', async () => {
+  const b = selectedBlog();
+  if (!b || image.busy) return;
+  const mine = image.busy = ++imageRequests;
+  $('imageWrite').disabled = true;
+  $('imageStatus').className = 'status working'; $('imageStatus').textContent = 'Writing your image text. This takes about 15 seconds.';
+  let error = '';
+  try {
+    const data = await post('/api/caption', { jobId: '', platform: state.platform, angle: state.angle, prompt: buildImagePrompt(b) });
+    if (image.busy !== mine) return;      // another post was picked meanwhile
+    const text = parseImageText(data.reply);
+    if (!text) throw new Error('the AI\'s reply was missing some of the text');
+    setImageText(text);
+    await openImageEditor();
+    $('imageWrite').textContent = 'Write new image text';
+  } catch (err) { error = err.message; }
+  if (image.busy !== mine) return;
+  image.busy = 0;
+  $('imageWrite').disabled = false;
+  $('imageStatus').className = 'status';
+  $('imageStatus').innerHTML = error ? `<div class="error">Couldn't write the image text: ${esc(error)}. Try again, or type it yourself.</div>` : '';
+});
+
+function imageBlob() {
+  return new Promise((done, fail) => $('imageCanvas').toBlob(b => (b ? done(b) : fail(new Error('No image'))), 'image/png'));
+}
+$('imageDownload').addEventListener('click', async () => {
+  await drawImage();
+  const url = URL.createObjectURL(await imageBlob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'fuse-' + ($('imHeading').value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'post') + '.png';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast('Image downloaded');
+});
+$('imageCopy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': imageBlob() })]);
+    toast('Image copied. Paste it into your post with Ctrl+V.');
+  } catch (e) { toast('Could not copy the image. Download it instead.'); }
+});
 
 loadJobs(false);
 </script>

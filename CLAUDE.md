@@ -208,8 +208,25 @@ Match `automation-finder/index.html`, the reference tool page.
   to paste if it's empty), Facebook's sharer with the job or blog link
   (`shareLink()`; Facebook doesn't allow prefilled text), or instagram.com
   (posting is app-only). Posts go to the person's own profile, not a company
-  page. Images come later, once the post templates are
-  designed; photos will come from a SharePoint folder.
+  page.
+- **Image** card (`#imageCard`, added 22 Dec 2026; blog posts only so far):
+  a 1080 x 1350 PNG with a heading, subheading, lead-in line and four points.
+  `post-image.js` draws it on a canvas (`window.PostImage`: `ICONS`, `draw`,
+  `check`, `hidesSub`), rebuilt from Marketing's "Social Post Template.pdf";
+  no Canva (filling templates automatically needs Enterprise). Sizes and
+  positions are in `LAYOUT`, the template's rules in `RULES`: heading 2 or 3
+  lines, subheading up to 2 (required, but dropped when the heading fills 3),
+  lead-in 1, points up to 3. Download and Copy stay off while a rule is
+  broken. `post-image-logo.png` is the dark-text logo from the template
+  (`../fuse-logo.png` has white text).
+- The image text comes from the same `/api/caption` route and "Write caption"
+  flow, with `BLOG_IMAGE_PROMPT_TEMPLATE`; `parseImageText()` reads the
+  labelled lines (HEADING, SUBHEADING, LEAD, POINT 1 to 4), so keep the labels
+  the same in both. `refreshImage()` clears it when another post is picked.
+- Next for images: single jobs and candidates can reuse this template.
+  Roundups need a list template and testimonials a quote template. More icons
+  go in `ICONS` (only 4 so far, picked by hand per point). Photos will come
+  from a SharePoint folder.
 
 ### Automation checks (`shared/automation-checks.js`)
 
