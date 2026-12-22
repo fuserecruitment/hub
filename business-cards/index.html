@@ -72,12 +72,16 @@ window.addEventListener('hashchange', function () { location.reload(); });
   .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px;}
   .card-label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:10px;}
   label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;}
-  input[type=text], input[type=email], input[type=tel], textarea{
+  input[type=text], input[type=email], input[type=tel], input[type=password], select, textarea{
     width:100%;padding:10px 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--navy);
     font-family:'Work Sans',sans-serif;font-size:14px;
   }
   textarea{resize:vertical;margin-bottom:8px;}
-  input:focus, textarea:focus{outline:none;border-color:var(--blue);}
+  input:focus, select:focus, textarea:focus{outline:none;border-color:var(--blue);}
+  .replace{margin-top:14px;max-width:640px;background:var(--amber-bg);color:var(--amber);border-radius:7px;padding:12px 14px;font-size:14px;}
+  .replace p{margin-bottom:10px;}
+  .linkish{background:none;border:none;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;}
+  .passcode{max-width:320px;}
   input.bad{border-color:var(--warn);}
   .tip{font-size:12.5px;color:var(--ink-soft);}
   .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:none;border-radius:7px;background:var(--blue);color:#fff;font-family:'Work Sans',sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;}
@@ -119,8 +123,8 @@ window.addEventListener('hashchange', function () { location.reload(); });
       <h2>How it works</h2>
       <ol>
         <li>Open the link in your Teams reminder, which fills in the details. Or paste the details line, or type them.</li>
-        <li>Check the card.</li>
-        <li>Approve it and save it into <strong>Business cards to send</strong>.</li>
+        <li>Check the card and the office number.</li>
+        <li>Click <strong>Approve and send</strong>. The first time, type the team passcode.</li>
         <li>The card is posted in the starter's Marketing chat automatically.</li>
       </ol>
     </div>
@@ -130,7 +134,7 @@ window.addEventListener('hashchange', function () { location.reload(); });
     <div class="workspace-inner">
       <div class="intro">
         <h1>Make a digital business card</h1>
-        <p>Nothing typed here is saved or sent anywhere by this page. The card is made in your browser.</p>
+        <p>The card is made in your browser. Nothing is sent until you click Approve and send, which saves the card picture to SharePoint.</p>
       </div>
 
       <div class="split">
@@ -138,7 +142,7 @@ window.addEventListener('hashchange', function () { location.reload(); });
           <div class="card">
             <div class="card-label">From your reminder</div>
             <label for="paste">Details line</label>
-            <textarea id="paste" rows="2" placeholder="ID | Name | Job title | Specialisation | Mobile | Email"></textarea>
+            <textarea id="paste" rows="2" placeholder="ID | Name | Job title | Specialisation | Office | Email"></textarea>
             <p class="tip" id="pasteStatus" role="status">Pasting fills in the boxes below.</p>
           </div>
           <div class="card">
@@ -149,7 +153,9 @@ window.addEventListener('hashchange', function () { location.reload(); });
             <input type="text" id="title" maxlength="80">
             <label for="spec">Specialisation line (optional)</label>
             <input type="text" id="spec" maxlength="80" placeholder="e.g. Manufacturing &amp; Operations">
-            <label for="phone">Mobile</label>
+            <label for="office">Office</label>
+            <select id="office"><option value="">Choose an office</option></select>
+            <label for="phone">Phone number on the card</label>
             <input type="tel" id="phone" maxlength="24">
             <label for="email">Work email</label>
             <input type="email" id="email" maxlength="80">
@@ -165,10 +171,21 @@ window.addEventListener('hashchange', function () { location.reload(); });
           <ul class="issues" id="issues" hidden></ul>
           <label class="confirm">
             <input type="checkbox" id="checked">
-            <span>I've checked the name, job title, mobile and email. This card is ready for the starter.</span>
+            <span>I've checked the name, job title, phone number and email. This card is ready for the starter.</span>
           </label>
+          <div class="passcode" id="passRow" hidden>
+            <label for="passcode">Team passcode (asked once on this computer)</label>
+            <input type="password" id="passcode" autocomplete="off">
+          </div>
           <div class="btn-row">
-            <button class="btn" type="button" id="approve" disabled>Approve and save</button>
+            <button class="btn" type="button" id="approve" disabled>Approve and send</button>
+          </div>
+          <div class="replace" id="replace" role="alert" hidden>
+            <p id="replaceText"></p>
+            <div class="btn-row">
+              <button class="btn" type="button" id="replaceYes">Replace it</button>
+              <button class="btn secondary" type="button" id="replaceNo">Keep the old one</button>
+            </div>
           </div>
           <div class="done" id="done" role="status" hidden></div>
         </div>
@@ -183,27 +200,45 @@ window.addEventListener('hashchange', function () { location.reload(); });
 <script>
 const $ = id => document.getElementById(id);
 const FIELDS = ['name', 'title', 'spec', 'phone', 'email', 'empId'];
-/* Order of the parts in the details line the reminder sends. */
+/* Order of the parts in the details line the reminder sends. The fifth part is
+   normally the starter's location; a phone number there is used as typed. */
 const LINE_ORDER = ['empId', 'name', 'title', 'spec', 'phone', 'email'];
+/* The number printed on the card for each office. */
+const OFFICES = {
+  melb: { label: 'Melbourne / Head office', phone: '03 9981 5900' },
+  syd:  { label: 'Sydney', phone: '02 9199 4888' },
+  bris: { label: 'Brisbane', phone: '07 3433 6777' },
+};
+/* Anywhere that isn't Sydney or Brisbane uses head office. */
+const officeFor = place => /syd/i.test(place) ? 'syd' : /bris/i.test(place) ? 'bris' : place ? 'melb' : '';
+const officeOfPhone = phone => Object.keys(OFFICES).find(k => OFFICES[k].phone === phone) || '';
+for (const [key, o] of Object.entries(OFFICES)) $('office').add(new Option(`${o.label} – ${o.phone}`, key));
 const LINE_NAMES = { name: 'name', title: 'job title', spec: 'specialisation line', email: 'email' };
-/* The "Business cards to send" folder is watched by a flow, which the onboarding flow checks before posting the card in the starter's chat. */
+/* The worker passes the card to a flow, which saves it into "Business cards to
+   send". The onboarding flow looks there for a file starting with the Employee
+   ID, then posts it in the starter's chat. See worker/ and FLOW_SPEC.md. */
+const WORKER = 'https://fuse-business-cards.marketing-1b3.workers.dev';
+const PASS_KEY = 'fuseCards.passcode';
 const SITE_CONTENTS = 'https://fuserecruitment.sharepoint.com/sites/marketing/_layouts/15/viewlsts.aspx';
 
 const values = () => Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
 
-/* 0412345678 and +61412345678 become 0412 345 678. Anything else is left alone. */
+/* Mobiles become 0412 345 678 and landlines 03 9981 5900, with or without +61.
+   Anything else is left alone. */
 function tidyPhone(text) {
   let digits = String(text).replace(/[\s()-]/g, '');
-  digits = digits.replace(/^(\+?61)(?=4\d{8}$)/, '0');
-  return /^04\d{8}$/.test(digits) ? `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}` : String(text).trim();
+  digits = digits.replace(/^(\+?61)(?=[23478]\d{8}$)/, '0');
+  if (/^04\d{8}$/.test(digits)) return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+  if (/^0[2378]\d{8}$/.test(digits)) return `${digits.slice(0, 2)} ${digits.slice(2, 6)} ${digits.slice(6)}`;
+  return String(text).trim();
 }
 
 function problems(d) {
   const out = [], add = (field, text, warn) => out.push({ field, text, warn });
   if (!d.name) add('name', 'Add the name.');
   if (!d.title) add('title', 'Add the job title.');
-  if (!d.phone) add('phone', 'Add the mobile number.');
-  else if (!/^04\d{2} \d{3} \d{3}$/.test(d.phone)) add('phone', 'This doesn\'t look like an Australian mobile. Check it before you approve.', true);
+  if (!d.phone) add('phone', 'Choose an office, or type a phone number.');
+  else if (!/^(04\d{2} \d{3} \d{3}|0[2378] \d{4} \d{4})$/.test(d.phone)) add('phone', 'This doesn\'t look like an Australian phone number. Check it before you approve.', true);
   if (!/^[^\s@]+@fuserecruitment\.com$/i.test(d.email)) add('email', 'Add their @fuserecruitment.com email.');
   if (!/^[A-Za-z0-9-]+$/.test(d.empId)) add('empId', 'Add the Employee ID (letters, numbers and dashes only).');
   for (const f of CardImage.tooWide(d)) add(f, `The ${LINE_NAMES[f]} is too long for the card. Shorten it.`);
@@ -226,13 +261,15 @@ function render() {
     $('issues').append(li);
   }
   FIELDS.forEach(f => $(f).classList.toggle('bad', started && list.some(p => p.field === f && !p.warn)));
-  $('approve').disabled = !$('checked').checked || list.some(p => !p.warn);
+  $('approve').disabled = sending || !$('checked').checked || list.some(p => !p.warn);
 }
 
 /* Any change to the details needs a fresh check. */
 function changed() {
   $('checked').checked = false;
   $('done').hidden = true;
+  $('replace').hidden = true;
+  waiting = null;
   render();
 }
 
@@ -244,57 +281,163 @@ function readLine() {
     $('pasteStatus').textContent = `That line has ${parts.length} parts, not ${LINE_ORDER.length}. Copy the whole line, or type the details below.`;
     return;
   }
-  LINE_ORDER.forEach((f, i) => { $(f).value = f === 'phone' ? tidyPhone(parts[i]) : f === 'email' ? parts[i].toLowerCase() : parts[i]; });
-  $('pasteStatus').textContent = 'Filled in. Check each box.';
+  let note = 'Filled in. Check each box.';
+  LINE_ORDER.forEach((f, i) => {
+    let value = parts[i];
+    if (f === 'email') value = value.toLowerCase();
+    if (f === 'phone') {
+      if (/[a-z]/i.test(value)) {
+        const key = officeFor(value);
+        if (key === 'melb' && !/melb|head/i.test(value)) note = `Their location is ${value}, so the head office number is used. Check that.`;
+        value = OFFICES[key].phone;
+      } else value = tidyPhone(value);
+      $('office').value = officeOfPhone(value);
+    }
+    $(f).value = value;
+  });
+  $('pasteStatus').textContent = note;
   changed();
 }
 
-const fileName = d => `${d.empId}_Business_Card.png`;
+/* 123_Jane-Smith_Business_Card.png. The ID comes first because both flows find
+   the file by it, which is also what keeps it to one card per person. */
+const fileName = d => {
+  const who = d.name.replace(/["*:<>?\/\\|#%_.]/g, ' ').trim().split(/\s+/).join('-');
+  return `${d.empId}_${who}_Business_Card.png`;
+};
 
-/* Edge and Chrome can open a Save dialog that remembers the folder, so a synced
-   "Business cards to send" folder only has to be picked once. Other browsers
-   download the file. Returns false if the person cancelled. */
-async function save(blob, name) {
-  if (window.showSaveFilePicker) {
-    try {
-      const handle = await window.showSaveFilePicker({ id: 'fuse-cards', suggestedName: name, types: [{ description: 'PNG image', accept: { 'image/png': ['.png'] } }] });
-      const out = await handle.createWritable();
-      await out.write(blob);
-      await out.close();
-      return 'saved';
-    } catch (e) {
-      if (e.name === 'AbortError') return false;
-    }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  return 'downloaded';
-}
-
-async function approve() {
-  const d = values();
-  const blob = await new Promise(done => $('canvas').toBlob(done, 'image/png'));
-  const how = await save(blob, fileName(d));
-  if (!how) return;
+function say(text, problem) {
   const done = $('done');
   done.hidden = false;
-  done.textContent = how === 'saved'
-    ? `Saved ${fileName(d)}. If you saved it into Business cards to send, it is posted in their chat within about 10 minutes. `
-    : `Downloaded ${fileName(d)}. Now upload it to Marketing Assets, in the Business cards to send folder. It is posted in their chat once it's there. `;
+  done.className = problem ? 'replace' : 'done';
+  done.textContent = text + ' ';
+}
+
+function addToMessage(element, text, run) {
+  element.textContent = text;
+  if (run) element.addEventListener('click', run);
+  $('done').append(element);
+}
+
+function storedPasscode() {
+  try { return localStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; }
+}
+
+function keepPasscode(value) {
+  try {
+    if (value) localStorage.setItem(PASS_KEY, value);
+    else localStorage.removeItem(PASS_KEY);
+  } catch (e) {}
+  $('passRow').hidden = Boolean(value);
+}
+
+function download(card) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(card.blob);
+  a.download = card.fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+function failed(card, text) {
+  say(text, true);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'linkish';
+  addToMessage(button, 'Download the card instead', () => download(card));
+}
+
+/* A card waiting for "Replace it" or "Keep the old one". */
+let waiting = null;
+let sending = false;
+
+/* The flow answers "exists" without saving when this person already has a card
+   and overwrite is false. */
+async function send(card, passcode, overwrite) {
+  sending = true;
+  render();
+  say('Sending the card…');
+  let response, answer;
+  try {
+    response = await fetch(`${WORKER}/api/save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode, empId: card.empId, fileName: card.fileName, image: card.image, overwrite }),
+    });
+    answer = await response.json().catch(() => ({}));
+  } catch (e) {
+    return failed(card, 'The card wasn\'t sent: the save service couldn\'t be reached.');
+  } finally {
+    sending = false;
+    render();
+  }
+
+  if (response.status === 401) {
+    keepPasscode('');
+    $('passcode').value = '';
+    $('passcode').focus();
+    return say('That passcode isn\'t right. Type it again, then click Approve and send.', true);
+  }
+  if (!response.ok || !['saved', 'exists'].includes(answer.status)) {
+    return failed(card, answer.error || `The card wasn't saved (error ${response.status}).`);
+  }
+  keepPasscode(passcode);
+
+  if (answer.status === 'exists') {
+    waiting = { card, passcode };
+    $('done').hidden = true;
+    $('replaceText').textContent = 'There is already a card for this person. Replace it?';
+    $('replace').hidden = false;
+    return;
+  }
+  say(`Saved ${card.fileName} to SharePoint. It is posted in their chat within about 10 minutes.`);
   const link = document.createElement('a');
   link.href = SITE_CONTENTS;
   link.target = '_blank';
   link.rel = 'noopener';
-  link.textContent = 'Open the Marketing site';
-  done.append(link);
+  addToMessage(link, 'Open the Marketing site');
 }
 
+const base64 = blob => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.split(',')[1]);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+
+async function approve() {
+  const d = values();
+  waiting = null;
+  $('done').hidden = true;
+  $('replace').hidden = true;
+  const passcode = $('passcode').value.trim() || storedPasscode();
+  if (!passcode) {
+    $('passRow').hidden = false;
+    $('passcode').focus();
+    return say('Type the team passcode, then click Approve and send.', true);
+  }
+  const blob = await new Promise(done => $('canvas').toBlob(done, 'image/png'));
+  await send({ empId: d.empId, fileName: fileName(d), blob, image: await base64(blob) }, passcode, false);
+}
+
+$('replaceYes').addEventListener('click', async () => {
+  if (!waiting) return;
+  const { card, passcode } = waiting;
+  waiting = null;
+  $('replace').hidden = true;
+  await send(card, passcode, true);
+});
+$('replaceNo').addEventListener('click', () => {
+  waiting = null;
+  $('replace').hidden = true;
+  say('Nothing changed. The old card is still there.');
+});
+
 $('form').addEventListener('input', e => {
-  if (e.target.id === 'paste') readLine();
-  else changed();
+  if (e.target.id === 'paste') return readLine();
+  if (e.target.id === 'office') { if ($('office').value) $('phone').value = OFFICES[$('office').value].phone; }
+  if (e.target.id === 'phone') $('office').value = officeOfPhone(tidyPhone($('phone').value));
+  changed();
 });
 $('form').addEventListener('submit', e => e.preventDefault());
 $('form').addEventListener('reset', () => setTimeout(() => { readLine(); changed(); }));
@@ -316,6 +459,7 @@ function fillFromLink() {
 render();
 fillFromLink();
 CardImage.ready.then(render);
+$('passRow').hidden = Boolean(storedPasscode());
 </script>
 </body>
 </html>
