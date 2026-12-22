@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<title>Business Card Generator | Fuse Recruitment</title>
+<script>
+/* Fuse Hub sign-in check: send people to the hub to enter their Fuse email first. */
+(function () {
+  var email = null;
+  try { email = localStorage.getItem('fuseHub.email'); } catch (e) { return; }
+  if (!email || !/^[^\s@]+@fuserecruitment\.com$/i.test(email)) {
+    location.replace('../?next=' + encodeURIComponent(location.href));
+  }
+})();
+</script>
+<link rel="icon" type="image/png" href="../fuse-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#151A36;
+    --blue:#009CDD;
+    --concrete:#A2C8D8;
+    --steel:#E6EFF3;
+    --line:#CBD9E1;
+    --warn:#B23B3B;
+    --white:#FFFFFF;
+    --ink-soft:#5B6178;
+    --green:#1E7B4F;
+    --green-bg:#E3F3EA;
+    --amber:#8A5A00;
+    --amber-bg:#FBF0D9;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--steel);color:var(--navy);font-family:'Work Sans',sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  h1,h2{margin:0;font-weight:700;letter-spacing:-0.01em;}
+  p{margin:0;}
+  [hidden]{display:none !important;}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:2px;}
+
+  .shell{display:flex;min-height:100vh;}
+  .sidebar{width:300px;flex-shrink:0;background:var(--navy);color:var(--white);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;overflow-y:auto;}
+  .sidebar-brand{padding:22px 20px 16px;border-bottom:1px solid rgba(255,255,255,.1);text-align:center;}
+  .sidebar-logo{display:block;width:96px;height:auto;margin:0 auto 14px;}
+  .sidebar-brand h1{font-size:16.5px;color:#fff;}
+  .sidebar-block{padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);}
+  .sidebar-block h2{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.5);margin-bottom:8px;}
+  .sidebar-block ol{margin:0;padding-left:18px;font-size:13px;color:rgba(255,255,255,.75);}
+  .sidebar-block li + li{margin-top:8px;}
+  .sidebar-nav-btn{display:flex;width:100%;padding:10px 12px;border-radius:7px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.8);font-size:13.5px;font-weight:600;text-decoration:none;}
+  .sidebar-nav-btn:hover{background:rgba(255,255,255,.12);color:#fff;}
+
+  .workspace{flex:1;min-width:0;padding:32px 36px 80px;}
+  .workspace-inner{max-width:1240px;margin:0 auto;}
+  .intro{padding-bottom:22px;}
+  .intro h1{font-size:28px;line-height:1.25;margin-bottom:10px;}
+  .intro p{color:var(--ink-soft);}
+  .split{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:20px;align-items:start;}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px;}
+  .card-label{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin-bottom:10px;}
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;}
+  input[type=text], input[type=email], input[type=tel], textarea{
+    width:100%;padding:10px 12px;margin-bottom:14px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--navy);
+    font-family:'Work Sans',sans-serif;font-size:14px;
+  }
+  textarea{resize:vertical;margin-bottom:8px;}
+  input:focus, textarea:focus{outline:none;border-color:var(--blue);}
+  input.bad{border-color:var(--warn);}
+  .tip{font-size:12.5px;color:var(--ink-soft);}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border:none;border-radius:7px;background:var(--blue);color:#fff;font-family:'Work Sans',sans-serif;font-size:14.5px;font-weight:600;cursor:pointer;}
+  .btn:hover{background:#1AAEEC;}
+  .btn:disabled{background:var(--concrete);cursor:default;}
+  .btn.secondary{background:var(--white);color:var(--navy);border:1px solid var(--line);padding:8px 12px;font-size:13px;}
+  .btn.secondary:hover{border-color:var(--blue);}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+
+  canvas{display:block;width:100%;max-width:640px;height:auto;border-radius:10px;border:1px solid var(--line);}
+  ul.issues{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;max-width:640px;}
+  ul.issues li{font-size:13.5px;border-radius:7px;padding:8px 12px;background:#FBECEC;color:var(--warn);}
+  ul.issues li.warn{background:var(--amber-bg);color:var(--amber);}
+  .confirm{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;margin:16px 0 12px;max-width:640px;}
+  .confirm input{width:18px;height:18px;margin-top:2px;flex-shrink:0;}
+  .done{margin-top:14px;max-width:640px;background:var(--green-bg);color:var(--green);border-radius:7px;padding:12px 14px;font-size:14px;}
+  .done a{color:var(--green);font-weight:600;}
+  footer{margin-top:24px;font-size:12.5px;color:var(--ink-soft);}
+
+  @media (max-width:1100px){ .split{grid-template-columns:1fr;} }
+  @media (max-width:860px){
+    .shell{flex-direction:column;}
+    .sidebar{width:100%;height:auto;position:static;}
+    .workspace{padding:24px 16px 60px;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="../fuse-logo.png" alt="Fuse" class="sidebar-logo">
+      <h1>Business Card Generator</h1>
+    </div>
+    <div class="sidebar-block">
+      <a class="sidebar-nav-btn hub-back" href="../">&larr; Back to Fuse Hub</a>
+    </div>
+    <div class="sidebar-block">
+      <h2>How it works</h2>
+      <ol>
+        <li>Paste the details line from your Teams reminder, or type the details.</li>
+        <li>Check the card.</li>
+        <li>Approve it and save it into <strong>Business cards to send</strong>.</li>
+        <li>The card is posted in the starter's Marketing chat automatically.</li>
+      </ol>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <div class="workspace-inner">
+      <div class="intro">
+        <h1>Make a digital business card</h1>
+        <p>Nothing typed here is saved or sent anywhere by this page. The card is made in your browser.</p>
+      </div>
+
+      <div class="split">
+        <form id="form" autocomplete="off">
+          <div class="card">
+            <div class="card-label">From your reminder</div>
+            <label for="paste">Details line</label>
+            <textarea id="paste" rows="2" placeholder="ID | Name | Job title | Specialisation | Mobile | Email"></textarea>
+            <p class="tip" id="pasteStatus" role="status">Pasting fills in the boxes below.</p>
+          </div>
+          <div class="card">
+            <div class="card-label">Details on the card</div>
+            <label for="name">Name</label>
+            <input type="text" id="name" maxlength="60">
+            <label for="title">Job title</label>
+            <input type="text" id="title" maxlength="80">
+            <label for="spec">Specialisation line (optional)</label>
+            <input type="text" id="spec" maxlength="80" placeholder="e.g. Manufacturing &amp; Operations">
+            <label for="phone">Mobile</label>
+            <input type="tel" id="phone" maxlength="24">
+            <label for="email">Work email</label>
+            <input type="email" id="email" maxlength="80">
+            <label for="empId">Employee ID (names the file, not shown on the card)</label>
+            <input type="text" id="empId" maxlength="20">
+            <button class="btn secondary" type="reset">Clear</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="card-label">Preview</div>
+          <canvas id="canvas" width="2000" height="2000" role="img" aria-label="Preview of the business card"></canvas>
+          <ul class="issues" id="issues" hidden></ul>
+          <label class="confirm">
+            <input type="checkbox" id="checked">
+            <span>I've checked the name, job title, mobile and email. This card is ready for the starter.</span>
+          </label>
+          <div class="btn-row">
+            <button class="btn" type="button" id="approve" disabled>Approve and save</button>
+          </div>
+          <div class="done" id="done" role="status" hidden></div>
+        </div>
+      </div>
+
+      <footer>Fuse Recruitment</footer>
+    </div>
+  </main>
+</div>
+
+<script src="card-image.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ['name', 'title', 'spec', 'phone', 'email', 'empId'];
+/* Order of the parts in the details line the reminder sends. */
+const LINE_ORDER = ['empId', 'name', 'title', 'spec', 'phone', 'email'];
+const LINE_NAMES = { name: 'name', title: 'job title', spec: 'specialisation line', email: 'email' };
+/* The "Business cards to send" folder is watched by a flow, which the onboarding flow checks before posting the card in the starter's chat. */
+const SITE_CONTENTS = 'https://fuserecruitment.sharepoint.com/sites/marketing/_layouts/15/viewlsts.aspx';
+
+const values = () => Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
+
+/* 0412345678 and +61412345678 become 0412 345 678. Anything else is left alone. */
+function tidyPhone(text) {
+  let digits = String(text).replace(/[\s()-]/g, '');
+  digits = digits.replace(/^(\+?61)(?=4\d{8}$)/, '0');
+  return /^04\d{8}$/.test(digits) ? `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}` : String(text).trim();
+}
+
+function problems(d) {
+  const out = [], add = (field, text, warn) => out.push({ field, text, warn });
+  if (!d.name) add('name', 'Add the name.');
+  if (!d.title) add('title', 'Add the job title.');
+  if (!d.phone) add('phone', 'Add the mobile number.');
+  else if (!/^04\d{2} \d{3} \d{3}$/.test(d.phone)) add('phone', 'This doesn\'t look like an Australian mobile. Check it before you approve.', true);
+  if (!/^[^\s@]+@fuserecruitment\.com$/i.test(d.email)) add('email', 'Add their @fuserecruitment.com email.');
+  if (!/^[A-Za-z0-9-]+$/.test(d.empId)) add('empId', 'Add the Employee ID (letters, numbers and dashes only).');
+  for (const f of CardImage.tooWide(d)) add(f, `The ${LINE_NAMES[f]} is too long for the card. Shorten it.`);
+  return out;
+}
+
+function render() {
+  const d = values();
+  CardImage.draw($('canvas'), d);
+  const list = problems(d);
+  if (!CardImage.loaded()) list.push({ text: 'The card artwork didn\'t load. Refresh the page.' });
+  /* An untouched form doesn't need a list of errors. */
+  const started = FIELDS.some(f => d[f]);
+  $('issues').hidden = !started || !list.length;
+  $('issues').innerHTML = '';
+  for (const p of list) {
+    const li = document.createElement('li');
+    li.textContent = p.text;
+    if (p.warn) li.className = 'warn';
+    $('issues').append(li);
+  }
+  FIELDS.forEach(f => $(f).classList.toggle('bad', started && list.some(p => p.field === f && !p.warn)));
+  $('approve').disabled = !$('checked').checked || list.some(p => !p.warn);
+}
+
+/* Any change to the details needs a fresh check. */
+function changed() {
+  $('checked').checked = false;
+  $('done').hidden = true;
+  render();
+}
+
+function readLine() {
+  const text = $('paste').value.trim();
+  if (!text) { $('pasteStatus').textContent = 'Pasting fills in the boxes below.'; return; }
+  const parts = text.split('|').map(p => p.trim());
+  if (parts.length !== LINE_ORDER.length) {
+    $('pasteStatus').textContent = `That line has ${parts.length} parts, not ${LINE_ORDER.length}. Copy the whole line, or type the details below.`;
+    return;
+  }
+  LINE_ORDER.forEach((f, i) => { $(f).value = f === 'phone' ? tidyPhone(parts[i]) : f === 'email' ? parts[i].toLowerCase() : parts[i]; });
+  $('pasteStatus').textContent = 'Filled in. Check each box.';
+  changed();
+}
+
+const fileName = d => `${d.empId}_Business_Card.png`;
+
+/* Edge and Chrome can open a Save dialog that remembers the folder, so a synced
+   "Business cards to send" folder only has to be picked once. Other browsers
+   download the file. Returns false if the person cancelled. */
+async function save(blob, name) {
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({ id: 'fuse-cards', suggestedName: name, types: [{ description: 'PNG image', accept: { 'image/png': ['.png'] } }] });
+      const out = await handle.createWritable();
+      await out.write(blob);
+      await out.close();
+      return 'saved';
+    } catch (e) {
+      if (e.name === 'AbortError') return false;
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  return 'downloaded';
+}
+
+async function approve() {
+  const d = values();
+  const blob = await new Promise(done => $('canvas').toBlob(done, 'image/png'));
+  const how = await save(blob, fileName(d));
+  if (!how) return;
+  const done = $('done');
+  done.hidden = false;
+  done.textContent = how === 'saved'
+    ? `Saved ${fileName(d)}. If you saved it into Business cards to send, it is posted in their chat within about 10 minutes. `
+    : `Downloaded ${fileName(d)}. Now upload it to Marketing Assets, in the Business cards to send folder. It is posted in their chat once it's there. `;
+  const link = document.createElement('a');
+  link.href = SITE_CONTENTS;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'Open the Marketing site';
+  done.append(link);
+}
+
+$('form').addEventListener('input', e => {
+  if (e.target.id === 'paste') readLine();
+  else changed();
+});
+$('form').addEventListener('submit', e => e.preventDefault());
+$('form').addEventListener('reset', () => setTimeout(() => { readLine(); changed(); }));
+$('phone').addEventListener('change', () => { $('phone').value = tidyPhone($('phone').value); changed(); });
+$('checked').addEventListener('change', render);
+$('approve').addEventListener('click', approve);
+
+render();
+CardImage.ready.then(render);
+</script>
+</body>
+</html>

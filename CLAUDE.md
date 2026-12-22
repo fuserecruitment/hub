@@ -73,6 +73,7 @@ Match `automation-finder/index.html`, the reference tool page.
 | `present-feedback/` | Static report on the Present survey (Sept 2026) | None (static) |
 | `candidate-emails/` | Static audit of the Active and Passive candidate email workflows (Oct 2026): click rates, proposed per-stage flows, content to create | None (static, data baked into the page) |
 | `social-posts/` | Social Post Generator: pick one live job from fuserecruitment.com (or up to 5 for a roundup post), a blog post, a Top Talent candidate (or up to 10 for a roundup) or a pasted-in client testimonial, get two AI caption drafts with a button to post each one (or copy a prompt for Copilot) | `fuse-social-posts` worker → "Get jobs" / "Write caption" flows → SharePoint Jobs list (kept in step with the website by an hourly "Sync jobs" flow). Blog posts: the same worker reads the public blog feed itself (`/api/blogs`). Top talent: "Get top talent" flow (a copy of the planner's getAllCandidates flow) → planner's Candidate Pool list, via `/api/talent`. See `social-posts/FLOW_SPEC.md` |
+| `business-cards/` | Makes a new starter's digital business card (front and back) as a PNG | Typed or pasted in; nothing saved or sent by the page |
 | `shared/` | Code used by more than one tool (no page of its own) | None |
 
 ### Social Post Generator (`social-posts/`)
@@ -227,6 +228,21 @@ Match `automation-finder/index.html`, the reference tool page.
   Roundups need a list template and testimonials a quote template. More icons
   go in `ICONS` (only 4 so far, picked by hand per point). Photos will come
   from a SharePoint folder.
+
+### Business Card Generator (`business-cards/`)
+
+- No worker, no flow and no data in the repo: starter names and mobiles must
+  never travel through this public site. Keep it that way.
+- The details line pasted from the Teams reminder is
+  `ID | Name | Job title | Specialisation | Mobile | Email` (`LINE_ORDER`).
+- `card-image.js` draws the card on a 1000 x 1000 grid at 2x (`LAYOUT`),
+  matching Marketing's Canva card. `card-logo.png` is the dark-text logo;
+  `card-back.png` is the burst panel without the industry list, which is
+  drawn as text (`INDUSTRIES`).
+- "Approve and save" writes `<ID>_Business_Card.png`. Marketing saves it into
+  the "Business cards to send" folder in Marketing Assets, and the new starter
+  flow, which is waiting for that file name, posts it in their chat. The file
+  name must keep that shape.
 
 ### Automation checks (`shared/automation-checks.js`)
 

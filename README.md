@@ -18,6 +18,7 @@ confidential content here.
 | Automation Journey Map | `journeys/` (reads the register through the Automation Finder worker; stages are set in `STAGE_IDS` in its `index.html`; the "Might need update" flags come from `shared/automation-checks.js`, which the Automation Finder uses too) | https://fuserecruitment.github.io/hub/journeys/ |
 | Present Feedback Review | `present-feedback/` | https://fuserecruitment.github.io/hub/present-feedback/ |
 | Candidate Email Audit | `candidate-emails/` | https://fuserecruitment.github.io/hub/candidate-emails/ |
+| Business Card Generator | `business-cards/` (draws the card in the browser; no worker or flow. The onboarding flow waits for the saved card and posts it in the starter's chat) | https://fuserecruitment.github.io/hub/business-cards/ |
 | Social Post Generator | `social-posts/` (worker in `social-posts/worker/`, SharePoint list and flow setup in `social-posts/FLOW_SPEC.md`; a standalone SharePoint backup version in `social-posts/sharepoint-version/`) | https://fuserecruitment.github.io/hub/social-posts/ |
 
 The home page groups tools under **For everyone** (Bullhorn Categorisation
