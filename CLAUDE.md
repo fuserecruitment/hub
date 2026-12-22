@@ -233,8 +233,11 @@ Match `automation-finder/index.html`, the reference tool page.
 
 - No worker, no flow and no data in the repo: starter names and mobiles must
   never travel through this public site. Keep it that way.
-- The details line pasted from the Teams reminder is
-  `ID | Name | Job title | Specialisation | Mobile | Email` (`LINE_ORDER`).
+- The details line from the Teams reminder is
+  `ID | Name | Job title | Specialisation | Mobile | Email` (`LINE_ORDER`). The
+  reminder's link carries it URL-encoded after `#` to pre-fill the page (it can
+  still be pasted in). Keep it in the `#` part, never a `?` query: only the `#`
+  part stays in the browser.
 - `card-image.js` draws the card on a 1000 x 1000 grid at 2x (`LAYOUT`),
   matching Marketing's Canva card. `card-logo.png` is the dark-text logo;
   `card-back.png` is the burst panel without the industry list, which is

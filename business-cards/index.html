@@ -6,11 +6,21 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <title>Business Card Generator | Fuse Recruitment</title>
 <script>
+/* The reminder's link carries the details line after a #, which browsers never
+   send to the server. Park it in this tab and clean the address straight away,
+   before the sign-in check below puts the address into a ?next= query. */
+(function () {
+  if (location.hash.length < 2) return;
+  try { sessionStorage.setItem('fuseCards.line', location.hash.slice(1)); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+window.addEventListener('hashchange', function () { location.reload(); });
 /* Fuse Hub sign-in check: send people to the hub to enter their Fuse email first. */
 (function () {
   var email = null;
   try { email = localStorage.getItem('fuseHub.email'); } catch (e) { return; }
   if (!email || !/^[^\s@]+@fuserecruitment\.com$/i.test(email)) {
+    window.fuseSigningIn = true;
     location.replace('../?next=' + encodeURIComponent(location.href));
   }
 })();
@@ -108,7 +118,7 @@
     <div class="sidebar-block">
       <h2>How it works</h2>
       <ol>
-        <li>Paste the details line from your Teams reminder, or type the details.</li>
+        <li>Open the link in your Teams reminder, which fills in the details. Or paste the details line, or type them.</li>
         <li>Check the card.</li>
         <li>Approve it and save it into <strong>Business cards to send</strong>.</li>
         <li>The card is posted in the starter's Marketing chat automatically.</li>
@@ -292,7 +302,19 @@ $('phone').addEventListener('change', () => { $('phone').value = tidyPhone($('ph
 $('checked').addEventListener('change', render);
 $('approve').addEventListener('click', approve);
 
+/* Fills the boxes from the line the link brought with it, once. */
+function fillFromLink() {
+  if (window.fuseSigningIn) return;
+  let line = '';
+  try { line = sessionStorage.getItem('fuseCards.line') || ''; sessionStorage.removeItem('fuseCards.line'); } catch (e) {}
+  if (!line) return;
+  try { line = decodeURIComponent(line); } catch (e) {}
+  $('paste').value = line;
+  readLine();
+}
+
 render();
+fillFromLink();
 CardImage.ready.then(render);
 </script>
 </body>
