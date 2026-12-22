@@ -243,13 +243,18 @@ Match `automation-finder/index.html`, the reference tool page.
   matching Marketing's Canva card. `card-logo.png` is the dark-text logo;
   `card-back.png` is the burst panel without the industry list, which is
   drawn as text (`INDUSTRIES`).
-- "Approve and send" posts `<ID>_First-Last_Business_Card.png` to the
+- "Approve and send" posts `First-Last_Business_Card.png` to the
   `fuse-business-cards` worker (`worker/`), which checks a team passcode and
   passes it to the "Save business card" flow (`FLOW_SPEC.md`). That saves it
-  into "Business cards to send" (Marketing Assets). One card per person: files
-  starting `<ID>_` are replaced, after the page asks. The new starter flow waits
-  for a file starting `<ID>_` and posts it in their chat, so the ID must stay
-  first. The flow URL and passcode are worker secrets, never committed.
+  into "Business cards to send" (Marketing Assets), replacing a card with the
+  same name after the page asks.
+- The file name comes from the reminder's name and isn't editable
+  (`fileWho()`); correcting the name on the card doesn't change it. The new
+  starter flow builds the same name (full stops removed, spaces to dashes) and
+  posts that file, so change both together. Two starters with the same name
+  would share a file; the starter flow only takes one saved after their tracker
+  item was created. The Employee ID in the details line is not used.
+- The flow URL and passcode are worker secrets, never committed.
 
 ### Automation checks (`shared/automation-checks.js`)
 

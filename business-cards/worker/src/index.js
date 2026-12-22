@@ -6,7 +6,6 @@
    Secrets: POWER_AUTOMATE_CARD_URL, CARD_PASSCODE. */
 const ALLOWED_ORIGIN = 'https://fuserecruitment.github.io';
 const MAX_BODY_BYTES = 4000000;
-const EMPLOYEE_ID = /^[A-Za-z0-9-]{1,20}$/;
 const NAME_PART = /^[^"*:<>?\/\\|#%_.\x00-\x1f]{1,100}$/;
 /* Every PNG file starts with these characters once encoded. */
 const PNG = /^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/;
@@ -26,17 +25,18 @@ function json(body, status = 200) {
   });
 }
 
-/* The file name must be <ID>_<name>_Business_Card.png. Both flows find a
-   person's card by the ID at the front, and replacing deletes what they find. */
+/* The file name must be <name>_Business_Card.png, with no underscore in the
+   name. The flow replaces files starting `<name>_`, so it can only ever match
+   that one person's card. */
 function cardFrom(data) {
-  const empId = String(data.empId || '');
   const fileName = String(data.fileName || '');
   const image = String(data.image || '');
-  const start = `${empId}_`, end = '_Business_Card.png';
-  if (!EMPLOYEE_ID.test(empId) || !fileName.startsWith(start) || !fileName.endsWith(end)) return null;
-  if (!NAME_PART.test(fileName.slice(start.length, -end.length))) return null;
-  if (!PNG.test(image)) return null;
-  return { empId, fileName, image, overwrite: data.overwrite === true };
+  const end = '_Business_Card.png';
+  const name = fileName.slice(0, -end.length);
+  if (!fileName.endsWith(end) || !NAME_PART.test(name) || !PNG.test(image)) return null;
+  /* The flow puts `empId` inside quotes in its search (the field keeps its
+     first name), so an apostrophe, as in O'Brien, has to be doubled. */
+  return { empId: name.replace(/'/g, "''"), fileName, image, overwrite: data.overwrite === true };
 }
 
 export default {
@@ -56,7 +56,7 @@ export default {
     if (!data || typeof data !== 'object') return json({ error: 'That request wasn\'t understood.' }, 400);
     if (data.passcode !== env.CARD_PASSCODE) return json({ error: 'Wrong passcode.' }, 401);
     const card = cardFrom(data);
-    if (!card) return json({ error: 'The card details weren\'t accepted. Check the name and Employee ID.' }, 400);
+    if (!card) return json({ error: 'The card details weren\'t accepted. Check the name.' }, 400);
 
     let answer;
     try {

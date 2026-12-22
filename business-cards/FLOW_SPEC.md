@@ -19,8 +19,12 @@ The trigger and Response are premium.
 sample payload to generate schema**, paste:
 
 ```json
-{ "empId": "TEST001", "fileName": "TEST001_Test-Starter_Business_Card.png", "image": "abc", "overwrite": false }
+{ "empId": "Test-Starter", "fileName": "Test-Starter_Business_Card.png", "image": "abc", "overwrite": false }
 ```
+
+`empId` is not an employee ID: it holds the starter's name as used in the file
+name (`Test-Starter`), with any apostrophe doubled for the search below. The
+field keeps its first name so the flow didn't have to change.
 
 ## 2. SharePoint – Get files (properties only), renamed `Find old cards`
 
@@ -63,5 +67,13 @@ Save, then copy the trigger's **HTTP POST URL** into the worker's secret
 
 ## The onboarding flow
 
-Its `Find card` step looks for the saved file with the Filter Query
-`startswith(FileLeafRef,'@{outputs('Create_tracker_item')?['body/Title']}_')`.
+It works out the file name in a Compose, `Compose_CardFile` (fx):
+
+```
+concat(replace(replace(replace(trim(concat(outputs('Compose_StarterName'),' ',outputs('Create_tracker_item')?['body/LastName'])),'.',''),'  ',' '),' ','-'),'_Business_Card.png')
+```
+
+Its `Find card` step then looks for that file with the Filter Query
+`FileLeafRef eq '@{replace(outputs('Compose_CardFile'),'''','''''')}' and Modified ge '@{outputs('Create_tracker_item')?['body/Created']}'`.
+The date check stops it posting an older card left by someone with the same
+name.

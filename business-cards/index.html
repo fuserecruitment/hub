@@ -159,8 +159,7 @@ window.addEventListener('hashchange', function () { location.reload(); });
             <input type="tel" id="phone" maxlength="24">
             <label for="email">Work email</label>
             <input type="email" id="email" maxlength="80">
-            <label for="empId">Employee ID (names the file, not shown on the card)</label>
-            <input type="text" id="empId" maxlength="20">
+            <p class="tip" id="fileTip" hidden>File name (set automatically): <strong id="fileShown"></strong></p>
             <button class="btn secondary" type="reset">Clear</button>
           </div>
         </form>
@@ -199,9 +198,10 @@ window.addEventListener('hashchange', function () { location.reload(); });
 <script src="card-image.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const FIELDS = ['name', 'title', 'spec', 'phone', 'email', 'empId'];
+const FIELDS = ['name', 'title', 'spec', 'phone', 'email'];
 /* Order of the parts in the details line the reminder sends. The fifth part is
-   normally the starter's location; a phone number there is used as typed. */
+   normally the starter's location; a phone number there is used as typed. The
+   Employee ID comes first and isn't used. */
 const LINE_ORDER = ['empId', 'name', 'title', 'spec', 'phone', 'email'];
 /* The number printed on the card for each office. */
 const OFFICES = {
@@ -215,8 +215,8 @@ const officeOfPhone = phone => Object.keys(OFFICES).find(k => OFFICES[k].phone =
 for (const [key, o] of Object.entries(OFFICES)) $('office').add(new Option(`${o.label} – ${o.phone}`, key));
 const LINE_NAMES = { name: 'name', title: 'job title', spec: 'specialisation line', email: 'email' };
 /* The worker passes the card to a flow, which saves it into "Business cards to
-   send". The onboarding flow looks there for a file starting with the Employee
-   ID, then posts it in the starter's chat. See worker/ and FLOW_SPEC.md. */
+   send". The onboarding flow looks there for the file named after the starter,
+   then posts it in their chat. See worker/ and FLOW_SPEC.md. */
 const WORKER = 'https://fuse-business-cards.marketing-1b3.workers.dev';
 const PASS_KEY = 'fuseCards.passcode';
 const SITE_CONTENTS = 'https://fuserecruitment.sharepoint.com/sites/marketing/_layouts/15/viewlsts.aspx';
@@ -240,7 +240,6 @@ function problems(d) {
   if (!d.phone) add('phone', 'Choose an office, or type a phone number.');
   else if (!/^(04\d{2} \d{3} \d{3}|0[2378] \d{4} \d{4})$/.test(d.phone)) add('phone', 'This doesn\'t look like an Australian phone number. Check it before you approve.', true);
   if (!/^[^\s@]+@fuserecruitment\.com$/i.test(d.email)) add('email', 'Add their @fuserecruitment.com email.');
-  if (!/^[A-Za-z0-9-]+$/.test(d.empId)) add('empId', 'Add the Employee ID (letters, numbers and dashes only).');
   for (const f of CardImage.tooWide(d)) add(f, `The ${LINE_NAMES[f]} is too long for the card. Shorten it.`);
   return out;
 }
@@ -248,6 +247,8 @@ function problems(d) {
 function render() {
   const d = values();
   CardImage.draw($('canvas'), d);
+  $('fileTip').hidden = !fileWho(d);
+  $('fileShown').textContent = fileName(d);
   const list = problems(d);
   if (!CardImage.loaded()) list.push({ text: 'The card artwork didn\'t load. Refresh the page.' });
   /* An untouched form doesn't need a list of errors. */
@@ -275,7 +276,7 @@ function changed() {
 
 function readLine() {
   const text = $('paste').value.trim();
-  if (!text) { $('pasteStatus').textContent = 'Pasting fills in the boxes below.'; return; }
+  if (!text) { fromReminder = null; $('pasteStatus').textContent = 'Pasting fills in the boxes below.'; return; }
   const parts = text.split('|').map(p => p.trim());
   if (parts.length !== LINE_ORDER.length) {
     $('pasteStatus').textContent = `That line has ${parts.length} parts, not ${LINE_ORDER.length}. Copy the whole line, or type the details below.`;
@@ -283,6 +284,7 @@ function readLine() {
   }
   let note = 'Filled in. Check each box.';
   LINE_ORDER.forEach((f, i) => {
+    if (f === 'empId') return;
     let value = parts[i];
     if (f === 'email') value = value.toLowerCase();
     if (f === 'phone') {
@@ -295,16 +297,22 @@ function readLine() {
     }
     $(f).value = value;
   });
+  fromReminder = { name: $('name').value.trim(), email: $('email').value.trim() };
   $('pasteStatus').textContent = note;
   changed();
 }
 
-/* 123_Jane-Smith_Business_Card.png. The ID comes first because both flows find
-   the file by it, which is also what keeps it to one card per person. */
-const fileName = d => {
-  const who = d.name.replace(/["*:<>?\/\\|#%_.]/g, ' ').trim().split(/\s+/).join('-');
-  return `${d.empId}_${who}_Business_Card.png`;
+/* Jane-Smith_Business_Card.png. When the details came from the reminder, the
+   name there is used even if the name on the card is then corrected, because
+   the onboarding flow looks for that exact file. A different email means a
+   different person, so the typed name is used. */
+let fromReminder = null;
+const fileWho = d => {
+  const name = fromReminder && d.email === fromReminder.email ? fromReminder.name : d.name;
+  /* The onboarding flow builds the same name: full stops go, spaces become dashes. */
+  return name.replace(/\./g, '').replace(/["*:<>?\/\\|#%_]/g, ' ').trim().split(/\s+/).join('-');
 };
+const fileName = d => `${fileWho(d)}_Business_Card.png`;
 
 function say(text, problem) {
   const done = $('done');
@@ -362,7 +370,7 @@ async function send(card, passcode, overwrite) {
     response = await fetch(`${WORKER}/api/save`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode, empId: card.empId, fileName: card.fileName, image: card.image, overwrite }),
+      body: JSON.stringify({ passcode, fileName: card.fileName, image: card.image, overwrite }),
     });
     answer = await response.json().catch(() => ({}));
   } catch (e) {
@@ -386,7 +394,7 @@ async function send(card, passcode, overwrite) {
   if (answer.status === 'exists') {
     waiting = { card, passcode };
     $('done').hidden = true;
-    $('replaceText').textContent = 'There is already a card for this person. Replace it?';
+    $('replaceText').textContent = 'There is already a card with this name. Replace it?';
     $('replace').hidden = false;
     return;
   }
@@ -417,7 +425,7 @@ async function approve() {
     return say('Type the team passcode, then click Approve and send.', true);
   }
   const blob = await new Promise(done => $('canvas').toBlob(done, 'image/png'));
-  await send({ empId: d.empId, fileName: fileName(d), blob, image: await base64(blob) }, passcode, false);
+  await send({ fileName: fileName(d), blob, image: await base64(blob) }, passcode, false);
 }
 
 $('replaceYes').addEventListener('click', async () => {
