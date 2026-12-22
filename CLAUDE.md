@@ -225,9 +225,13 @@ Match `automation-finder/index.html`, the reference tool page.
   labelled lines (HEADING, SUBHEADING, LEAD, POINT 1 to 4), so keep the labels
   the same in both. `refreshImage()` clears it when another post is picked.
 - Next for images: single jobs and candidates can reuse this template.
-  Roundups need a list template and testimonials a quote template. More icons
-  go in `ICONS` (only 4 so far, picked by hand per point). Photos will come
-  from a SharePoint folder.
+  Roundups need a list template and testimonials a quote template. Photos
+  will come from a SharePoint folder.
+- Image icons: each point has a "Change icon" button that opens a grid
+  (`setIcon()`, `openIcons()`, choices in `image.icons`); clicking an icon on
+  the preview opens the same grid (`PostImage.iconAt()`). `ICONS` holds the 4
+  from the template (filled, `d`) and 26 outline ones drawn to match (`s`).
+  New ones go there and appear in the picker by themselves.
 
 ### Business Card Generator (`business-cards/`)
 

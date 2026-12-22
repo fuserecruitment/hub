@@ -220,7 +220,16 @@
   .image-fields .bad{border-color:var(--warn);}
   .point-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
   .point-head .field-label{margin:0;}
-  .point-head select{width:auto;font-size:12.5px;padding:5px 8px;}
+  .icon-btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-soft);background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px 10px 4px 6px;cursor:pointer;}
+  .icon-btn svg{width:26px;height:26px;color:var(--blue);}
+  .icon-btn:hover, .icon-btn[aria-expanded="true"]{border-color:var(--blue);color:var(--navy);}
+  .icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;padding:10px;margin-bottom:8px;background:var(--steel);border-radius:var(--radius-md);}
+  .icon-grid[hidden]{display:none;}
+  .icon-grid button{display:flex;align-items:center;justify-content:center;height:46px;padding:0;background:var(--white);color:var(--blue);border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;}
+  .icon-grid button svg{width:30px;height:30px;}
+  .icon-grid button:hover{border-color:var(--blue);}
+  .icon-grid button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .icon-btn:focus-visible, .icon-grid button:focus-visible{outline:2px solid var(--navy);outline-offset:2px;}
   .image-preview{position:sticky;top:20px;}
   .image-preview canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:12px;}
   .image-issues{list-style:none;margin:0 0 12px;padding:10px 14px;background:#FBECEC;border:1px solid #EBC5C5;border-radius:var(--radius-md);color:var(--warn);font-size:13px;}
@@ -522,6 +531,7 @@
                     <button class="btn small" type="button" id="imageDownload">Download image</button>
                     <button class="btn secondary small" type="button" id="imageCopy">Copy image</button>
                   </div>
+                  <p class="tip">To change an icon, click it on the image or use the button beside each point.</p>
                   <p class="tip">Open your post first, then copy the image and paste it in with Ctrl+V, or upload the download. Check every point against the blog post before you post.</p>
                 </div>
               </div>
@@ -1794,18 +1804,56 @@ async function copyText(text, msg) {
    post-image.js draws the image and knows the template's rules. The text
    belongs to one blog post and is cleared when another is picked. */
 const IMAGE_ICONS = Object.keys(PostImage.ICONS);
-const image = { forId: null, busy: 0 };   // busy: the number of the latest request, 0 when idle
+const image = { forId: null, busy: 0, icons: IMAGE_ICONS.slice(0, 4) };   // busy: the number of the latest request, 0 when idle
 let imageRequests = 0;
 
 $('imPoints').innerHTML = [0, 1, 2, 3].map(i => `
   <div class="point-head"><label class="field-label" for="imPoint${i}">Point ${i + 1}</label>
-    <select id="imIcon${i}" aria-label="Icon for point ${i + 1}">${IMAGE_ICONS.map(k => `<option value="${k}">${esc(PostImage.ICONS[k].label)}</option>`).join('')}</select></div>
+    <button class="icon-btn" type="button" id="imIcon${i}" data-point="${i}" aria-expanded="false" aria-controls="imIcons${i}"></button></div>
+  <div class="icon-grid" id="imIcons${i}" data-point="${i}" role="group" aria-label="Icons for point ${i + 1}" hidden>${IMAGE_ICONS.map(k => `<button type="button" data-icon="${k}" title="${esc(PostImage.ICONS[k].label)}" aria-label="${esc(PostImage.ICONS[k].label)}">${PostImage.iconSvg(k)}</button>`).join('')}</div>
   <textarea id="imPoint${i}" rows="2" maxlength="120"></textarea>`).join('');
+
+/* Icon picker: one grid per point, one open at a time. */
+function setIcon(i, key) {
+  image.icons[i] = key;
+  const label = PostImage.ICONS[key].label;
+  $('imIcon' + i).innerHTML = PostImage.iconSvg(key) + 'Change icon';
+  $('imIcon' + i).setAttribute('aria-label', `Change icon for point ${i + 1}, now ${label}`);
+  $('imIcons' + i).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.icon === key));
+}
+function openIcons(i) {   // -1 closes them all
+  [0, 1, 2, 3].forEach(n => { $('imIcons' + n).hidden = n !== i; $('imIcon' + n).setAttribute('aria-expanded', n === i); });
+}
+[0, 1, 2, 3].forEach(i => setIcon(i, IMAGE_ICONS[i]));
+$('imPoints').addEventListener('click', (e) => {
+  const open = e.target.closest('.icon-btn'), pick = e.target.closest('[data-icon]');
+  if (open) openIcons(open.getAttribute('aria-expanded') === 'true' ? -1 : +open.dataset.point);
+  if (pick) {
+    const i = +pick.closest('.icon-grid').dataset.point;
+    setIcon(i, pick.dataset.icon); openIcons(-1); $('imIcon' + i).focus(); drawImage();
+  }
+});
+$('imPoints').addEventListener('keydown', (e) => {
+  const grid = e.key === 'Escape' && e.target.closest('.icon-grid');
+  if (grid) { openIcons(-1); $('imIcon' + grid.dataset.point).focus(); }
+});
+/* Clicking an icon on the preview opens its grid too. */
+function previewIcon(e) {
+  const c = $('imageCanvas'), r = c.getBoundingClientRect();
+  return PostImage.iconAt((e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height);
+}
+$('imageCanvas').addEventListener('mousemove', (e) => { e.target.style.cursor = previewIcon(e) >= 0 ? 'pointer' : ''; });
+$('imageCanvas').addEventListener('click', (e) => {
+  const i = previewIcon(e); if (i < 0) return;
+  openIcons(i);
+  $('imIcons' + i).scrollIntoView({ block: 'nearest' });
+  $('imIcons' + i).querySelector('[aria-pressed="true"]').focus();
+});
 
 function imageText() {
   return {
     heading: $('imHeading').value, sub: $('imSub').value, lead: $('imLead').value,
-    points: [0, 1, 2, 3].map(i => ({ text: $('imPoint' + i).value, icon: $('imIcon' + i).value })),
+    points: [0, 1, 2, 3].map(i => ({ text: $('imPoint' + i).value, icon: image.icons[i] })),
   };
 }
 function setImageText(d) {
@@ -1820,7 +1868,8 @@ function refreshImage(blog) {
   image.forId = id;
   image.busy = 0;
   setImageText({});
-  [0, 1, 2, 3].forEach(i => { $('imIcon' + i).value = IMAGE_ICONS[i]; });
+  [0, 1, 2, 3].forEach(i => setIcon(i, IMAGE_ICONS[i]));
+  openIcons(-1);
   $('imageEditor').hidden = true;
   $('imageSelf').hidden = false;
   $('imageWrite').disabled = false; $('imageWrite').textContent = 'Write my image text';
