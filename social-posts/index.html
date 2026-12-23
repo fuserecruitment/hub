@@ -620,7 +620,7 @@
                       <input type="text" id="imJobWhy2" maxlength="70" aria-label="Reason 3">
                       <input type="text" id="imJobWhy3" maxlength="70" aria-label="Reason 4">
                     </div>
-                    <label class="field-label" for="imJobName">Consultant's full name</label>
+                    <label class="field-label" for="imJobName">Consultant's first and last name</label>
                     <input type="text" id="imJobName" maxlength="60" placeholder="e.g. Sam Taylor">
                     <label class="field-label" for="imJobEmail">Consultant's email</label>
                     <input type="text" id="imJobEmail" maxlength="80" placeholder="e.g. staylor@fuserecruitment.com">
@@ -2291,7 +2291,7 @@ function signedInContact() {
 const consultants = () => { try { return JSON.parse(store.get('consultants')) || {}; } catch (e) { return {}; } };
 function rememberConsultant(d) {
   const name = d.name.trim().replace(/\s+/g, ' '), email = d.email.trim().toLowerCase();
-  if (/\S\s+\S/.test(name) && /^\S+@fuserecruitment\.com$/.test(email)) store.set('consultants', JSON.stringify({ ...consultants(), [email]: name }));
+  if (PostImage.fullName(name) && /^\S+@fuserecruitment\.com$/.test(email)) store.set('consultants', JSON.stringify({ ...consultants(), [email]: name }));
 }
 /* "Rocklea QLD 4106" on the website is "Rocklea, QLD" on the image. */
 const tidyPlace = (t) => String(t || '').replace(/\s*\b\d{4}\b\s*$/, '').replace(/\s+Area\b/i, '').replace(/,?\s+(QLD|NSW|VIC|ACT|WA|SA|TAS|NT)$/, ', $1').trim();
@@ -2510,7 +2510,6 @@ function imageChecks(d, src = imageSource()) {
   Object.keys(IMAGE_DESIGNS[d.template].fields).filter(k => k !== 'email').forEach(k => numbersIn(d[k]).forEach(n => { if (!known.has(n)) missing.add(n); }));
   const out = missing.size ? [`Not in the ${src.noun}: ${[...missing].join(', ')}. Check ${missing.size > 1 ? 'these numbers' : 'this number'} before you post.`] : [];
   if (d.template === 'job') {
-    if (d.name && !/\S\s+\S/.test(d.name.trim())) out.push('Only a first name is showing. Add the consultant\'s surname.');
     if (d.email && !/@fuserecruitment\.com$/i.test(d.email.trim())) out.push('That isn\'t a Fuse email address.');
   }
   return out;

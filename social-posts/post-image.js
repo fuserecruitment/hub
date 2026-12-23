@@ -125,7 +125,7 @@ const JOB = {
   point: { size: 29.2, line: 32.5, weight: 400, max: 330, lines: 2 }, pointFits: [{}, { max: 352 }, { max: 352, size: 26.5 }, { max: 352, size: 24.5 }], pointX: 99.6, pointY: 58.5, dotX: 51, dotY: 64.7, dotR: 26.3,
   contact: { x: 64.6, y: 1197, size: 29.4, weight: 500, max: 745, min: 22 },
   email: { x: 64.6, y: 1232, size: 29.3, weight: 400, max: 745, min: 20 },
-  site: { x: 64.2, y: 1277, size: 29.5, weight: 400 },
+  site: { x: 64.2, y: 1286, size: 29.5, weight: 400 },
   navyLogo: { x: 829.3, y: 1170.2, w: 199.8, h: 116.3 },
 };
 const PIN = 'M688 614.2L678.8 598.2A12 12 0 1 1 699.2 598.2L690 614.2A1.1 1.1 0 0 1 688 614.2ZM689 585.4a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8Z';
@@ -366,6 +366,8 @@ const pointStyle = (p) => {
   return all.find(s => { const l = wrap(p, s); return l.length <= s.lines && !tooWide(l, s); }) || all[0];
 };
 const jobPoints = (d) => [0, 1, 2, 3].map(i => clean(d['why' + i]));
+/* A first and last name, each at least 2 letters, so "Mat" and "Mat J." don't pass. */
+const fullName = (t) => clean(t).split(' ').filter(w => (w.match(/\p{L}/gu) || []).length > 1).length > 1;
 function checkJob(d) {
   const out = [], add = (field, text) => out.push({ field, text });
   lineRule(add, 'title', 'the job title', d.title, jobTitle(d), JOB.title.lines);
@@ -377,6 +379,7 @@ function checkJob(d) {
   });
   jobPoints(d).forEach((p, i) => lineRule(add, 'why' + i, `reason ${i + 1}`, p, pointStyle(p), JOB.point.lines));
   if (!clean(d.name)) add('name', 'Add the consultant\'s name.');
+  else if (!fullName(d.name)) add('name', 'Add the consultant\'s surname. The image needs their first and last name.');
   else if (tooSmall('Apply now or contact ' + clean(d.name), JOB.contact)) add('name', 'The consultant\'s name is too long.');
   if (!/^\S+@\S+\.\S+$/.test(clean(d.email))) add('email', 'Add the consultant\'s email address.');
   else if (tooSmall(clean(d.email), JOB.email)) add('email', 'The email address is too long.');
@@ -515,5 +518,5 @@ function iconAt(x, y) {
   });
 }
 
-return { ICONS, TEMPLATES, THEMES, ready, draw, check, pdf, png, hidesSub, bareQuote, iconSvg, iconAt };
+return { ICONS, TEMPLATES, THEMES, ready, draw, check, pdf, png, fullName, hidesSub, bareQuote, iconSvg, iconAt };
 })();

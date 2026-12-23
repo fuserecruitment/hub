@@ -277,7 +277,8 @@ Match `automation-finder/index.html`, the reference tool page.
 - The contact comes from the ad if it has a Fuse email address (the address is
   checked against the ad, never taken from the AI alone), otherwise it's the
   signed-in person (`jobFromAI()`). Ads often give only a first name, so full
-  names typed in are remembered by email in localStorage
+  names are required before downloading (`PostImage.fullName()`), and ones
+  typed in are remembered by email in localStorage
   (`fuseSocial.consultants`). Never commit consultant names or emails.
 - Next for images: single candidates. Photos will come from a SharePoint folder.
 - Image icons: each point has a "Change icon" button that opens a grid
