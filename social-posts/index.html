@@ -2379,28 +2379,48 @@ function bestQuote(t, src) {
   return exact.find(d => !PostImage.check(d).length) || exact[0] || all[0];
 }
 
+/* A testimonial that already fits the design is used whole, and the AI only
+   suggests the key word. If the AI finds nothing in a longer one, the full
+   text goes in the box to trim. Returns { text, note }. */
+function testimonialQuote(src, found) {
+  const whole = { template: 'quote', quote: src.testi.quote, ...testimonialCredit(src.testi) };
+  const fits = (key) => !PostImage.check({ ...whole, key }).some(x => x.field === 'quote' || x.field === 'key');
+  if (fits('')) {
+    const key = [1, 2, 3].map(n => found['key' + n]).find(k => k && fits(k)) || '';
+    return { text: { quote: whole.quote, key }, note: '' };
+  }
+  if (found.quote1) return { text: bestQuote(found, src), note: '' };
+  return { text: { quote: whole.quote }, note: 'The AI couldn\'t pick a line, so here\'s the full testimonial. Change it to fill 3 to 5 lines.' };
+}
+
 $('imageWrite').addEventListener('click', async () => {
   const src = imageSource(), design = image.design;
   if (!src || image.busy) return;
   const mine = image.busy = ++imageRequests;
   $('imageWrite').disabled = true;
   $('imageStatus').className = 'status working'; $('imageStatus').textContent = src.testi ? 'Picking a quote. This takes about 15 seconds.' : 'Writing your image text. This takes about 15 seconds.';
-  let problem = '';
+  let problem = '', note = '';
   try {
     const data = await post('/api/caption', { jobId: '', platform: state.platform, angle: state.angle, prompt: buildImagePrompt(src) });
     if (image.busy !== mine) return;      // another post was picked meanwhile
     const got = parseImageText(design, data.reply);
+    if (src.testi) {
+      await PostImage.ready;
+      const t = testimonialQuote(src, got.text || {});
+      got.text = t.text; got.none = got.error = ''; note = t.note;
+    }
     if (got.error) throw new Error(got.error);
-    if (got.none) problem = src.testi ? 'The AI couldn\'t find a line that fits. Type it yourself and trim the testimonial to 3 to 5 lines.' : got.none;
+    if (got.none) problem = got.none;
     else {
-      setImageText(design, design === 'quote' ? bestQuote(got.text, src) : got.text);
+      setImageText(design, design === 'quote' && !src.testi ? bestQuote(got.text, src) : got.text);
       image.open[design] = image.written[design] = true;
     }
   } catch (err) { problem = `Couldn't ${src.testi ? 'pick a quote' : 'write the image text'}: ${err.message}. Try again, or type it yourself.`; }
   if (image.busy !== mine) return;
   image.busy = 0;
   showDesign();
-  if (!problem && !$('imageCard').hidden) $('imageEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!problem && !$('imageCard').hidden) (note ? $('imageStatus') : $('imageEditor')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (note) $('imageStatus').textContent = note;
   if (problem) $('imageStatus').innerHTML = `<div class="error">${esc(problem)}</div>`;
 });
 

@@ -251,6 +251,8 @@ Match `automation-finder/index.html`, the reference tool page.
   client" or "A candidate" plus their role. The name and company are never
   sent to the AI from those boxes, and an amber note shows if the quote
   itself mentions them. Cuts marked with ... count as word for word.
+  A testimonial that already fits is used whole (`testimonialQuote()`); if the
+  AI finds no line in a longer one, the full text is put in the box to trim.
 - The image text comes from the same `/api/caption` route and "Write caption"
   flow, with one prompt per design (`BLOG_IMAGE_PROMPT_TEMPLATE`,
   `BLOG_STATS_`, `BLOG_PERCENT_` and `BLOG_QUOTE_PROMPT_TEMPLATE`);
