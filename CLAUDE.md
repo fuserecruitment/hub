@@ -211,7 +211,9 @@ Match `automation-finder/index.html`, the reference tool page.
   (posting is app-only). Posts go to the person's own profile, not a company
   page.
 - **Image** card (`#imageCard`, added 22 Dec 2026; blog posts only so far):
-  a 1080 x 1350 PNG with a heading, subheading, lead-in line and four points.
+  a 1080 x 1350 PNG in one of four designs, picked with the Design chips
+  (`IMAGE_DESIGNS`; `PostImage.TEMPLATES`). The first, `tips`, has a heading,
+  subheading, lead-in line and four points.
   `post-image.js` draws it on a canvas (`window.PostImage`: `ICONS`, `draw`,
   `check`, `hidesSub`), rebuilt from Marketing's "Social Post Template.pdf";
   no Canva (filling templates automatically needs Enterprise). Sizes and
@@ -220,13 +222,27 @@ Match `automation-finder/index.html`, the reference tool page.
   lead-in 1, points up to 3. Download and Copy stay off while a rule is
   broken. `post-image-logo.png` is the dark-text logo from the template
   (`../fuse-logo.png` has white text).
+- Three more designs (added 23 Dec 2026, measured from Marketing's PNGs):
+  `stats` (four numbers, optional partner logo that never leaves the browser),
+  `percent` (one percentage or "1 in 4", with a bar filled to match) and
+  `quote` (3 to 5 lines, key word in blue). Each comes in Light, White and
+  Navy (`THEMES`). Sizes are in `STATS`, `PERCENT` and `QUOTE` in
+  `post-image.js`. They use navy `#0D1D32` and blue `#40A3EB`, as supplied,
+  not the brand colours above. Each design keeps its own text when switching.
+- Facts on those three: the prompts make the AI answer NONE rather than
+  invent a number, and `imageChecks()` shows an amber "check this" note for
+  any number that isn't in the blog post or a quote that isn't word for word
+  (it doesn't block the download). For quotes the AI offers three and
+  `bestQuote()` uses the first that fits and is word for word. The post's own
+  words are credited to "Fuse Recruitment" unless someone changes it.
 - The image text comes from the same `/api/caption` route and "Write caption"
-  flow, with `BLOG_IMAGE_PROMPT_TEMPLATE`; `parseImageText()` reads the
-  labelled lines (HEADING, SUBHEADING, LEAD, POINT 1 to 4), so keep the labels
-  the same in both. `refreshImage()` clears it when another post is picked.
-- Next for images: single jobs and candidates can reuse this template.
-  Roundups need a list template and testimonials a quote template. Photos
-  will come from a SharePoint folder.
+  flow, with one prompt per design (`BLOG_IMAGE_PROMPT_TEMPLATE`,
+  `BLOG_STATS_`, `BLOG_PERCENT_` and `BLOG_QUOTE_PROMPT_TEMPLATE`);
+  `parseImageText()` reads the labelled lines (HEADING, STAT 1 and so on), so
+  keep the labels the same in the prompt and in `IMAGE_DESIGNS`. `refreshImage()` clears it when another post is picked.
+- Next for images: single jobs and candidates can reuse `tips`, and
+  testimonials can reuse `quote`. Roundups need a list template. Photos will
+  come from a SharePoint folder.
 - Image icons: each point has a "Change icon" button that opens a grid
   (`setIcon()`, `openIcons()`, choices in `image.icons`); clicking an icon on
   the preview opens the same grid (`PostImage.iconAt()`). `ICONS` holds the 4

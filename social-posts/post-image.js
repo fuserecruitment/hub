@@ -1,7 +1,12 @@
-/* Draws the Fuse "four points" social image (1080 x 1350) on a canvas.
-   Used by the Social Post Generator (index.html). Rebuilt from Marketing's
-   template "Social Post Template.pdf" (Dec 2026): sizes, positions and icons
-   were taken from that file. When the design changes, update LAYOUT.
+/* Draws Fuse's social images (1080 x 1350) on a canvas, for the Social Post
+   Generator (index.html). Four designs, all rebuilt from Marketing's files
+   (Dec 2026), with sizes and positions measured from them:
+     tips     heading and four points with icons (LAYOUT)
+     stats    four numbers, optional partner logo (STATS)
+     percent  one big percentage with a bar (PERCENT)
+     quote    a quote with one key word highlighted (QUOTE)
+   The last three come in the colours in THEMES. When a design changes, update
+   its numbers here.
 
    To add an icon: give it a key, a label for the picker, its SVG path scaled
    to 100 wide, and its height at that size (h). Use d for filled shapes (the
@@ -72,14 +77,50 @@ const LAYOUT = {
 /* The template's rules, in lines. */
 const RULES = { headingMin: 2, headingMax: 3, subMax: 2, leadMax: 1, pointMax: 3 };
 
-const logo = new Image();
+/* The three newer designs. Their navy and blue differ from the ones above:
+   both are as Marketing supplied them. */
+const INK = '#0D1D32', SKY = '#40A3EB', TRACK = '#C8D1D9';
+const THEMES = {
+  light: { label: 'Light', bg: '#F1F5F9', box: '#DDEFFB', boxText: INK, ink: INK, source: '#47586E', footer: INK },
+  white: { label: 'White', bg: WHITE, box: '#F1F5F9', boxText: INK, ink: INK, source: '#47586E', footer: INK },
+  navy:  { label: 'Navy', bg: INK, box: '#113250', boxText: SKY, ink: WHITE, source: '#9FAEBE', footer: '#9FAEBE', dark: true },
+};
+const NEW_LOGO = { x: 829, y: 1174.8, w: 200.4, h: 116.7 };
+const STATS = {
+  boxes: [{ x: 62, y: 64 }, { x: 557, y: 64 }, { x: 62, y: 595.7 }, { x: 557, y: 595.7 }],
+  w: 461, h: 498, radius: 38.7, textX: 40.5,
+  stat: { size: 117.2, weight: 700, max: 380, min: 70, y: 139 },
+  text: { size: 40, line: 48, weight: 600, max: 375, y: 286, lines: 4 },
+  source: { x: 61.6, y: 1278, size: 29.3, weight: 400, italic: true, max: 730 },
+  sourceMaxPartner: 500,
+  partner: { right: 815, bottom: 1290, w: 218, h: 90, lineX: 840.5, lineY: 1193, lineW: 3, lineH: 94, logoX: 868.9, logoY: 1191.5, logoW: 160.8, logoH: 93.7 },
+};
+const PERCENT = {
+  burst: { x: 859, y: 62, w: 158.5, h: 157 },
+  stat: { x: 61.5, y: 653, size: 350, weight: 700, max: 956, min: 180 },
+  bar: { x: 62, y: 709, w: 956, h: 56.5, radius: 27 },
+  line: { x: 62.5, y: 882.4, size: 53.1, line: 63, weight: 600, max: 956, lines: 2 },
+  sub: { x: 61, y: 1055.5, size: 40, line: 48, weight: 400, max: 956, lines: 2 },
+  source: { x: 61.4, y: 1283, size: 29.3, weight: 400, italic: true, max: 956 },
+};
+const QUOTE = {
+  text: { x: 62, y: 300, size: 106, line: 122, weight: 600, italic: true, max: 950, min: 3, lines: 5 },
+  name: { right: 1018, y: 923, size: 40, weight: 600, max: 956 },
+  role: { right: 1018, y: 969, size: 40, weight: 400, max: 956 },
+  footer: { x: 61, y: 1283.6, size: 29.4, weight: 400 },
+};
+
+const logo = new Image(), whiteLogo = new Image();
+const loaded = (img, src) => new Promise(done => { img.onload = img.onerror = done; img.src = src; });
 const ready = Promise.all([
-  new Promise(done => { logo.onload = logo.onerror = done; logo.src = 'post-image-logo.png'; }),
+  loaded(logo, 'post-image-logo.png'), loaded(whiteLogo, '../fuse-logo.png'),
+  document.fonts.load(`700 117px ${FONT}`), document.fonts.load(`600 40px ${FONT}`),
+  document.fonts.load(`italic 600 106px ${FONT}`), document.fonts.load(`italic 400 29px ${FONT}`),
   document.fonts.load(`600 93px ${FONT}`), document.fonts.load(`400 32px ${FONT}`),
 ]).catch(() => {});
 
 const measure = document.createElement('canvas').getContext('2d');
-function setFont(ctx, s) { ctx.font = `${s.weight} ${s.size}px ${FONT}, sans-serif`; }
+function setFont(ctx, s) { ctx.font = `${s.italic ? 'italic ' : ''}${s.weight} ${s.size}px ${FONT}, sans-serif`; }
 
 /* Breaks text into lines that fit. A single word wider than the space stays
    on its own line and is reported by check(). */
@@ -99,7 +140,7 @@ function tooWide(lines, s) { setFont(measure, s); return lines.some(l => measure
 
 /* What breaks the template's rules, as { field, text }. Empty means it's
    ready to download. */
-function check(d) {
+function checkTips(d) {
   const out = [], add = (field, text) => out.push({ field, text });
   const heading = wrap(d.heading, LAYOUT.heading), sub = wrap(d.sub, LAYOUT.sub), lead = wrap(d.lead, LAYOUT.lead);
   if (!heading.length) add('heading', 'Add a heading.');
@@ -124,7 +165,7 @@ function hidesSub(d) { return wrap(d.heading, LAYOUT.heading).length >= 3; }
 
 function drawLines(ctx, lines, x, y, s, colour) {
   setFont(ctx, s); ctx.fillStyle = colour; ctx.textBaseline = 'alphabetic';
-  lines.forEach((l, i) => ctx.fillText(l, x, y + i * s.line));
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * (s.line || 0)));
 }
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -135,9 +176,8 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /* Draws d = { heading, sub, lead, points: [{ text, icon } x 4] }. */
-function draw(canvas, d) {
-  const L = LAYOUT, ctx = canvas.getContext('2d');
-  if (canvas.width !== L.width) { canvas.width = L.width; canvas.height = L.height; }
+function drawTips(ctx, d) {
+  const L = LAYOUT;
   ctx.fillStyle = WHITE; ctx.fillRect(0, 0, L.width, L.height);
   drawLines(ctx, wrap(d.heading, L.heading).slice(0, RULES.headingMax), L.heading.x, L.heading.y, L.heading, NAVY);
   if (!hidesSub(d)) drawLines(ctx, wrap(d.sub, L.sub).slice(0, RULES.subMax), L.sub.x, L.sub.y, L.sub, NAVY);
@@ -161,6 +201,174 @@ function draw(canvas, d) {
   if (logo.naturalWidth) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logo, L.logo.x, L.logo.y, L.logo.w, L.logo.h); }
 }
 
+/* ---------- The three newer designs ---------- */
+const textWidth = (text, s) => { setFont(measure, s); return measure.measureText(text).width; };
+/* One line of text, made smaller if it's too wide. */
+function shrink(text, s) {
+  const w = textWidth(text, s);
+  return w > s.max ? { ...s, size: s.size * s.max / w } : s;
+}
+const tooSmall = (text, s) => shrink(text, s).size < s.min;
+const clean = (t) => String(t || '').trim().replace(/\s+/g, ' ');
+const sourceText = (t) => { const v = clean(t).replace(/^source\s*:\s*/i, ''); return v ? 'Source: ' + v : ''; };
+/* The quote without any quote marks around it: the design adds its own. */
+const bareQuote = (t) => clean(t).replace(/^["\u201c\u2018']+|["\u201d\u2019']+$/g, '').trim();
+/* How much of the bar to fill: "90%", "90 per cent" or "1 in 4". */
+function share(text) {
+  const of = clean(text).match(/^(\d+)\s*(?:in|out of|\/)\s*(\d+)$/i);
+  const pc = clean(text).match(/^\D{0,2}(\d+(?:\.\d+)?)\s*(?:%|per\s?cent)$/i);
+  const v = of ? of[1] / of[2] : pc ? pc[1] / 100 : NaN;
+  return v >= 0 && v <= 1 ? v : null;
+}
+function rightText(ctx, text, s, colour) {
+  setFont(ctx, s); ctx.fillStyle = colour; ctx.textAlign = 'right'; ctx.fillText(text, s.right, s.y); ctx.textAlign = 'left';
+}
+function lineRule(add, field, name, text, s, lines) {
+  const w = wrap(text, s);
+  if (!w.length) add(field, `Add ${name}.`);
+  else if (w.length > lines || tooWide(w, s)) add(field, `${name[0].toUpperCase() + name.slice(1)} is too long. Shorten it to ${lines} line${lines > 1 ? 's' : ''}.`);
+}
+
+function checkStats(d) {
+  const out = [], add = (field, text) => out.push({ field, text });
+  [0, 1, 2, 3].forEach(i => {
+    const stat = clean(d['stat' + i]);
+    if (!stat) add('stat' + i, `Add stat ${i + 1}.`);
+    else if (tooSmall(stat, STATS.stat)) add('stat' + i, `Stat ${i + 1} is too long. Keep it to a number or a date.`);
+    lineRule(add, 'text' + i, `the text for stat ${i + 1}`, d['text' + i], STATS.text, STATS.text.lines);
+  });
+  lineRule(add, 'source', 'the source', sourceText(d.source), { ...STATS.source, max: d.partner ? STATS.sourceMaxPartner : STATS.source.max }, 1);
+  return out;
+}
+function drawStats(ctx, d, t) {
+  STATS.boxes.forEach((b, i) => {
+    const first = i === 0, colour = first ? INK : t.boxText, x = b.x + STATS.textX, stat = clean(d['stat' + i]);
+    roundRect(ctx, b.x, b.y, STATS.w, STATS.h, STATS.radius); ctx.fillStyle = first ? SKY : t.box; ctx.fill();
+    drawLines(ctx, [stat], x - 0.5, b.y + STATS.stat.y, shrink(stat, STATS.stat), colour);
+    drawLines(ctx, wrap(d['text' + i], STATS.text).slice(0, STATS.text.lines), x, b.y + STATS.text.y, STATS.text, colour);
+  });
+  drawLines(ctx, wrap(sourceText(d.source), { ...STATS.source, max: 1e9 }), STATS.source.x, STATS.source.y, STATS.source, t.source);
+  if (!d.partner) { drawLogo(ctx, t); return; }
+  const P = STATS.partner, k = Math.min(P.w / d.partner.width, P.h / d.partner.height), w = d.partner.width * k, h = d.partner.height * k;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(d.partner, P.right - w, P.bottom - h, w, h);
+  ctx.fillStyle = t.ink; ctx.fillRect(P.lineX, P.lineY, P.lineW, P.lineH);
+  drawLogo(ctx, t, { x: P.logoX, y: P.logoY, w: P.logoW, h: P.logoH });
+}
+
+function checkPercent(d) {
+  const out = [], add = (field, text) => out.push({ field, text }), stat = clean(d.stat);
+  if (!stat) add('stat', 'Add the percentage.');
+  else if (share(stat) === null) add('stat', 'The big number needs to be a percentage such as 90%, or a share such as 1 in 4, so the bar can match it.');
+  else if (tooSmall(stat, PERCENT.stat)) add('stat', 'The big number is too long.');
+  lineRule(add, 'line', 'the main line', d.line, PERCENT.line, PERCENT.line.lines);
+  if (clean(d.sub)) lineRule(add, 'sub', 'the extra context', d.sub, PERCENT.sub, PERCENT.sub.lines);
+  lineRule(add, 'source', 'the source', sourceText(d.source), PERCENT.source, 1);
+  return out;
+}
+function drawPercent(ctx, d, t) {
+  const P = PERCENT, stat = clean(d.stat), b = P.bar, burst = getBurst();
+  if (burst) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(burst, P.burst.x, P.burst.y, P.burst.w, P.burst.h); }
+  drawLines(ctx, [stat], P.stat.x, P.stat.y, shrink(stat, P.stat), SKY);
+  ctx.save();
+  roundRect(ctx, b.x, b.y, b.w, b.h, b.radius); ctx.fillStyle = TRACK; ctx.fill(); ctx.clip();
+  const w = b.w * (share(stat) || 0);
+  if (w) { roundRect(ctx, b.x, b.y, w, b.h, Math.min(b.radius, w / 2)); ctx.fillStyle = SKY; ctx.fill(); }
+  ctx.restore();
+  drawLines(ctx, wrap(d.line, P.line).slice(0, P.line.lines), P.line.x, P.line.y, P.line, t.ink);
+  drawLines(ctx, wrap(d.sub, P.sub).slice(0, P.sub.lines), P.sub.x, P.sub.y, P.sub, t.ink);
+  drawLines(ctx, wrap(sourceText(d.source), { ...P.source, max: 1e9 }), P.source.x, P.source.y, P.source, t.source);
+}
+
+/* Where the key word sits in the quote, as [start, end], or null. Whole
+   words only; the last match wins, and any punctuation after it goes with it. */
+function keyRange(full, key) {
+  const k = bareQuote(key).replace(/[.,!?]+$/, ''); if (!k) return null;
+  const letter = /[\p{L}\p{N}]/u, low = full.toLowerCase();
+  for (let i = low.lastIndexOf(k.toLowerCase()); i >= 0; i = i ? low.lastIndexOf(k.toLowerCase(), i - 1) : -1) {
+    let end = i + k.length;
+    if (letter.test(full[i - 1] || '') || letter.test(full[end] || '')) continue;
+    while (end < full.length && !/[\s\p{L}\p{N}]/u.test(full[end])) end++;
+    return [i, end];
+  }
+  return null;
+}
+function checkQuote(d) {
+  const out = [], add = (field, text) => out.push({ field, text }), q = bareQuote(d.quote), T = QUOTE.text;
+  const lines = wrap(`\u201c${q}\u201d`, T);
+  if (!q) add('quote', 'Add a quote.');
+  else if (tooWide(lines, T)) add('quote', 'One word is too long for the quote.');
+  else if (lines.length > T.lines) add('quote', `The quote runs to ${lines.length} lines. It needs to fit 3 to 5.`);
+  else if (lines.length < T.min) add('quote', `The quote only fills ${lines.length} line${lines.length > 1 ? 's' : ''}. It needs to fill 3 to 5.`);
+  if (q && clean(d.key) && !keyRange(q, d.key)) add('key', 'The key word isn\'t in the quote.');
+  if (!clean(d.name)) add('name', 'Add the name of the person being quoted.');
+  else if (textWidth(clean(d.name) + ',', QUOTE.name) > QUOTE.name.max) add('name', 'The name is too long.');
+  if (textWidth(clean(d.role), QUOTE.role) > QUOTE.role.max) add('role', 'The role is too long. Shorten it to 1 line.');
+  return out;
+}
+function drawQuote(ctx, d, t) {
+  const T = QUOTE.text, q = bareQuote(d.quote), full = `\u201c${q}\u201d`, key = keyRange(full, d.key);
+  const lines = wrap(full, T).slice(0, T.lines);
+  // A shorter quote moves down, and the name up, so the block stays centred.
+  const shift = (T.lines - Math.max(lines.length, 1)) * T.line / 2;
+  let at = 0;
+  setFont(ctx, T); ctx.textBaseline = 'alphabetic';
+  lines.forEach((l, n) => {
+    const cut = (v) => Math.min(Math.max(v - at, 0), l.length);
+    const a = key ? cut(key[0]) : l.length, b = key ? cut(key[1]) : l.length, y = T.y + shift + n * T.line;
+    [[0, a, t.ink], [a, b, SKY], [b, l.length, t.ink]].forEach(([from, to, colour]) => {
+      if (to <= from) return;
+      ctx.fillStyle = colour; ctx.fillText(l.slice(from, to), T.x + ctx.measureText(l.slice(0, from)).width, y);
+    });
+    at += l.length + 1;
+  });
+  const name = clean(d.name), role = clean(d.role);
+  rightText(ctx, name && role ? name + ',' : name, { ...QUOTE.name, y: QUOTE.name.y - shift }, t.ink);
+  rightText(ctx, role, { ...QUOTE.role, y: QUOTE.role.y - shift }, t.ink);
+  drawLines(ctx, [LAYOUT.footer.text], QUOTE.footer.x, QUOTE.footer.y, QUOTE.footer, t.footer);
+  drawLogo(ctx, t);
+}
+
+function drawLogo(ctx, t, box = NEW_LOGO) {
+  const img = t.dark ? whiteLogo : logo;
+  if (img.naturalWidth) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, box.x, box.y, box.w, box.h); }
+}
+/* The burst on its own, cut out of the hub's logo and recoloured. */
+let burstCanvas = null;
+function getBurst() {
+  if (burstCanvas || !whiteLogo.naturalWidth) return burstCanvas;
+  const c = document.createElement('canvas'), w = c.width = whiteLogo.naturalWidth, h = c.height = whiteLogo.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(whiteLogo, 0, 0);
+  const px = x.getImageData(0, 0, w, h), D = px.data;
+  let l = w, r = 0, top = h, bottom = 0;
+  for (let i = 0; i < D.length; i += 4) {
+    if (D[i + 3] && D[i + 2] - D[i] < 60) D[i + 3] = 0;       // the white letters
+    if (D[i + 3] > 40) { const n = i / 4, cx = n % w, cy = (n - cx) / w; l = Math.min(l, cx); r = Math.max(r, cx); top = Math.min(top, cy); bottom = Math.max(bottom, cy); }
+    D[i] = 0x40; D[i + 1] = 0xA3; D[i + 2] = 0xEB;
+  }
+  x.putImageData(px, 0, 0);
+  burstCanvas = document.createElement('canvas');
+  burstCanvas.width = r - l + 1; burstCanvas.height = bottom - top + 1;
+  burstCanvas.getContext('2d').drawImage(c, -l, -top);
+  return burstCanvas;
+}
+
+const TEMPLATES = {
+  tips:    { check: checkTips, draw: drawTips },
+  stats:   { check: checkStats, draw: drawStats, themed: true },
+  percent: { check: checkPercent, draw: drawPercent, themed: true },
+  quote:   { check: checkQuote, draw: drawQuote, themed: true },
+};
+/* d.template picks the design (tips if it's missing), d.theme the colours. */
+const pick = (d) => TEMPLATES[d.template] || TEMPLATES.tips;
+const check = (d) => pick(d).check(d);
+function draw(canvas, d) {
+  const T = pick(d), t = THEMES[d.theme] || THEMES.light, ctx = canvas.getContext('2d');
+  if (canvas.width !== LAYOUT.width) { canvas.width = LAYOUT.width; canvas.height = LAYOUT.height; }
+  if (T.themed) { ctx.fillStyle = t.bg; ctx.fillRect(0, 0, LAYOUT.width, LAYOUT.height); }
+  T.draw(ctx, d, t);
+}
+
 /* The icon as an SVG, for the picker. Takes the colour of the text around it. */
 function iconSvg(key) {
   const icon = ICONS[key];
@@ -176,5 +384,5 @@ function iconAt(x, y) {
   });
 }
 
-return { ICONS, ready, draw, check, hidesSub, iconSvg, iconAt };
+return { ICONS, TEMPLATES, THEMES, ready, draw, check, hidesSub, bareQuote, iconSvg, iconAt };
 })();

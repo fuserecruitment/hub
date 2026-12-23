@@ -18,7 +18,7 @@
 <link rel="icon" type="image/png" href="../fuse-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
 <style>
 
   :root{
@@ -232,6 +232,9 @@
   .icon-btn:focus-visible, .icon-grid button:focus-visible{outline:2px solid var(--navy);outline-offset:2px;}
   .image-preview{position:sticky;top:20px;}
   .image-preview canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius-sm);margin-bottom:12px;}
+  .image-checks{list-style:none;margin:0 0 12px;padding:10px 14px;background:#FBF0D9;border:1px solid #EBD6A4;border-radius:var(--radius-md);color:#8A5A00;font-size:13px;}
+  .stat-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;}
+  .partner-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;}
   .image-issues{list-style:none;margin:0 0 12px;padding:10px 14px;background:#FBECEC;border:1px solid #EBC5C5;border-radius:var(--radius-md);color:var(--warn);font-size:13px;}
   textarea.prompt{min-height:300px;font-size:13px;margin:10px 0;}
   .prompt-box{margin:0 0 16px;padding:12px 14px;background:var(--steel);border-radius:var(--radius-md);}
@@ -508,7 +511,10 @@
 
             <div class="card" id="imageCard" hidden>
               <div class="card-label">Image</div>
-              <p class="intro-line">Turn the post into a branded image with a heading and four points. The AI writes the text, and you can change any of it.</p>
+              <p class="intro-line">Turn the post into a branded image. Pick a design and the AI writes the text, which you can change.</p>
+              <label class="field-label" id="imTemplatesLabel">Design</label>
+              <div class="chips" id="imTemplates" role="group" aria-labelledby="imTemplatesLabel" style="margin-bottom:8px"></div>
+              <p class="tip" id="imTemplateHint" style="margin:0 0 14px"></p>
               <div class="btn-row">
                 <button class="btn" type="button" id="imageWrite">Write my image text</button>
                 <button class="link-btn" type="button" id="imageSelf">Or type it yourself</button>
@@ -516,6 +522,7 @@
               <div class="status" id="imageStatus" role="status" aria-live="polite"></div>
               <div class="image-split" id="imageEditor" hidden>
                 <div class="image-fields">
+                  <div data-tpl="tips">
                   <label class="field-label" for="imHeading">Heading (2 or 3 lines)</label>
                   <textarea id="imHeading" rows="2" maxlength="120"></textarea>
                   <label class="field-label" for="imSub" id="imSubLabel">Subheading (up to 2 lines)</label>
@@ -523,16 +530,50 @@
                   <label class="field-label" for="imLead">Line leading into the points</label>
                   <input type="text" id="imLead" maxlength="80">
                   <div id="imPoints"></div>
+                  </div>
+                  <div data-tpl="stats" hidden>
+                    <div id="imStats"></div>
+                    <label class="field-label" for="imStatSource">Source and year</label>
+                    <input type="text" id="imStatSource" maxlength="90" placeholder="e.g. KPMG 2026">
+                    <label class="field-label" for="imPartner">Partner logo (optional)</label>
+                    <div class="partner-row">
+                      <input type="file" id="imPartner" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+                      <button class="link-btn" type="button" id="imPartnerRemove" hidden>Remove logo</button>
+                    </div>
+                    <p class="tip">Goes beside the Fuse logo. A PNG with no background looks best, in white for the Navy colour.</p>
+                  </div>
+                  <div data-tpl="percent" hidden>
+                    <label class="field-label" for="imPct">Percentage</label>
+                    <input type="text" id="imPct" maxlength="12" placeholder="e.g. 90%">
+                    <label class="field-label" for="imPctLine">Main line (up to 2 lines)</label>
+                    <textarea id="imPctLine" rows="2" maxlength="120"></textarea>
+                    <label class="field-label" for="imPctSub">Extra context (optional, up to 2 lines)</label>
+                    <textarea id="imPctSub" rows="2" maxlength="160"></textarea>
+                    <label class="field-label" for="imPctSource">Source and year</label>
+                    <input type="text" id="imPctSource" maxlength="90" placeholder="e.g. Deloitte 2027 Insurance Outlook">
+                  </div>
+                  <div data-tpl="quote" hidden>
+                    <label class="field-label" for="imQuote">Quote (3 to 5 lines)</label>
+                    <textarea id="imQuote" rows="4" maxlength="200"></textarea>
+                    <label class="field-label" for="imKey">Key word to highlight (optional)</label>
+                    <input type="text" id="imKey" maxlength="40">
+                    <label class="field-label" for="imQuoteName">Who said it</label>
+                    <input type="text" id="imQuoteName" maxlength="60" placeholder="A person, or Fuse Recruitment">
+                    <label class="field-label" for="imQuoteRole">Their role (optional)</label>
+                    <input type="text" id="imQuoteRole" maxlength="80" placeholder="e.g. Director, Insurance &amp; Financial Services">
+                  </div>
                 </div>
                 <div class="image-preview">
+                  <div class="chips" id="imThemes" role="group" aria-label="Background colour" style="margin-bottom:12px" hidden></div>
                   <canvas id="imageCanvas" width="1080" height="1350" role="img" aria-label="Preview of your image"></canvas>
                   <ul class="image-issues" id="imageIssues" hidden></ul>
+                  <ul class="image-checks" id="imageChecks" hidden></ul>
                   <div class="btn-row">
                     <button class="btn small" type="button" id="imageDownload">Download image</button>
                     <button class="btn secondary small" type="button" id="imageCopy">Copy image</button>
                   </div>
-                  <p class="tip">To change an icon, click it on the image or use the button beside each point.</p>
-                  <p class="tip">Open your post first, then copy the image and paste it in with Ctrl+V, or upload the download. Check every point against the blog post before you post.</p>
+                  <p class="tip" id="imIconTip">To change an icon, click it on the image or use the button beside each point.</p>
+                  <p class="tip">Open your post first, then copy the image and paste it in with Ctrl+V, or upload the download. Check every fact against the blog post before you post.</p>
                 </div>
               </div>
             </div>
@@ -848,6 +889,94 @@ POINT 1: ...
 POINT 2: ...
 POINT 3: ...
 POINT 4: ...`;
+
+/* The other image designs. NONE means the post doesn't have it: the page
+   leaves that field blank rather than let the AI fill the gap. */
+const IMAGE_BLOG = `{{notes}}
+THE BLOG POST
+Title: {{title}}
+Category: {{categories}}
+Summary: {{summary}}
+
+Full post:
+"""
+{{text}}
+"""`;
+const IMAGE_NUMBER_RULES = `NUMBERS
+- Every number must appear in the blog post, and must mean the same thing as it does there. Copy it exactly. Never work out, round, combine or guess a number.
+- If the post doesn't have what is asked for, write NONE for that line. NONE is always better than a number that isn't in the post.
+- Source: the organisation or report the post gives for the numbers, with the year if the post gives it, such as "KPMG 2026". If there are two, join them with "and". Never more than 40 characters: shorten a long report name. If the post doesn't say where the numbers come from, write NONE.`;
+
+const BLOG_STATS_PROMPT_TEMPLATE = `You are helping someone at Fuse Recruitment turn one of Fuse's blog posts into a single social media image that shows four numbers from it. The post is the text that goes on the image, and there is only one version.
+
+THE TEXT ON THE IMAGE
+- Four stats: the four most interesting numbers in the post for its readers. Percentages, amounts, times and dates all count. Strongest first. No longer than 8 characters each, such as 86%, $120k, 6 weeks or 4 Feb.
+- Text for each stat: 3 to 7 words, never more than 42 characters. Prefer short words. It reads on from the number to make a sentence, such as "of insurance CEOs expect headcount to grow." Don't repeat the number. End with a full stop.
+${IMAGE_BLOG}
+
+${IMAGE_NUMBER_RULES}
+
+${WRITING_RULES}
+${BLOG_FACTS}
+
+OUTPUT
+Write one version only, as exactly these 9 lines with these labels, and nothing else:
+STAT 1: ...
+TEXT 1: ...
+STAT 2: ...
+TEXT 2: ...
+STAT 3: ...
+TEXT 3: ...
+STAT 4: ...
+TEXT 4: ...
+SOURCE: ...`;
+
+const BLOG_PERCENT_PROMPT_TEMPLATE = `You are helping someone at Fuse Recruitment turn one of Fuse's blog posts into a single social media image that shows one big percentage from it. The post is the text that goes on the image, and there is only one version.
+
+THE TEXT ON THE IMAGE
+- Stat: the most striking percentage in the post, such as 90%. A share such as "1 in 4" also counts. Nothing else does: no dollar amounts, dates or percentages over 100.
+- Line: 6 to 11 words, never more than 60 characters. It reads on from the number to make a sentence, such as "of insurance executives say people need human skills to work with AI." Don't repeat the number. End with a full stop.
+- Context: one short sentence, never more than 80 characters, with a related fact from the post that adds to the number.
+${IMAGE_BLOG}
+
+${IMAGE_NUMBER_RULES}
+
+${WRITING_RULES}
+${BLOG_FACTS}
+
+OUTPUT
+Write one version only, as exactly these 4 lines with these labels, and nothing else:
+STAT: ...
+LINE: ...
+CONTEXT: ...
+SOURCE: ...`;
+
+const BLOG_QUOTE_PROMPT_TEMPLATE = `You are helping someone at Fuse Recruitment turn one of Fuse's blog posts into a single social media image that shows a quote from it. The post is the text that goes on the image.
+
+CHOOSING THE QUOTE
+Give 3 different quotes to choose from, best first. For each one:
+- Copy it word for word from the blog post. Never change, add, remove or reorder a word, and never write your own. Keep the post's spelling and punctuation.
+- 8 to 13 words, and never more than 75 characters. Shorter or longer lines do not fit, so skip them even if they are better. Pick one whole sentence, or two short ones that sit side by side in the post. It must make sense on its own to someone who hasn't read the post.
+- If the post quotes a person, use their words if a line fits. Otherwise use the post's strongest line: an opinion or insight, not a heading, a question or an instruction.
+- If you can't find 3 that fit, write NONE for the rest.
+- Key word: the one word in the quote that carries its meaning, copied exactly. It gets highlighted.
+- Name and role: the person the post says spoke those words, and their role as the post gives it. If it is the post's own wording, or the post doesn't say, write NONE.
+${IMAGE_BLOG}
+
+OUTPUT
+Write exactly these 12 lines with these labels, and nothing else. No quote marks around the quotes.
+QUOTE 1: ...
+KEY WORD 1: ...
+NAME 1: ...
+ROLE 1: ...
+QUOTE 2: ...
+KEY WORD 2: ...
+NAME 2: ...
+ROLE 2: ...
+QUOTE 3: ...
+KEY WORD 3: ...
+NAME 3: ...
+ROLE 3: ...`;
 
 /* Page wording for each post type. */
 const TYPES = {
@@ -1801,10 +1930,49 @@ async function copyText(text, msg) {
 }
 
 /* ---------- Image (blog posts so far) ----------
-   post-image.js draws the image and knows the template's rules. The text
-   belongs to one blog post and is cleared when another is picked. */
+   post-image.js draws the image and knows each design's rules. The text
+   belongs to one blog post and is cleared when another is picked. Each
+   design keeps its own text, so switching between them loses nothing.
+   fields: the name post-image.js uses -> the box on the page
+   labels: the label in the AI's reply -> the same name */
+const IMAGE_DESIGNS = {
+  tips: {
+    label: 'Four tips', hint: 'A heading and four points with icons. Suits advice and how-to posts.',
+    prompt: BLOG_IMAGE_PROMPT_TEMPLATE,
+    fields: { heading: 'imHeading', sub: 'imSub', lead: 'imLead', point0: 'imPoint0', point1: 'imPoint1', point2: 'imPoint2', point3: 'imPoint3' },
+    labels: { HEADING: 'heading', SUBHEADING: 'sub', LEAD: 'lead', 'POINT 1': 'point0', 'POINT 2': 'point1', 'POINT 3': 'point2', 'POINT 4': 'point3' },
+    needs: ['heading', 'lead', 'point0', 'point1', 'point2', 'point3'], noStop: ['heading', 'point0', 'point1', 'point2', 'point3'],
+  },
+  stats: {
+    label: 'Four stats', hint: 'Four numbers from the post. Suits posts with plenty of figures.',
+    prompt: BLOG_STATS_PROMPT_TEMPLATE, none: 'This post doesn\'t seem to have any numbers to use. Try another design, or type your own.',
+    fields: { stat0: 'imStat0', text0: 'imStatText0', stat1: 'imStat1', text1: 'imStatText1', stat2: 'imStat2', text2: 'imStatText2', stat3: 'imStat3', text3: 'imStatText3', source: 'imStatSource' },
+    labels: { 'STAT 1': 'stat0', 'TEXT 1': 'text0', 'STAT 2': 'stat1', 'TEXT 2': 'text1', 'STAT 3': 'stat2', 'TEXT 3': 'text2', 'STAT 4': 'stat3', 'TEXT 4': 'text3', SOURCE: 'source' },
+    needs: ['stat0', 'text0'],
+  },
+  percent: {
+    label: 'Big percentage', hint: 'One striking percentage with a bar that matches it.',
+    prompt: BLOG_PERCENT_PROMPT_TEMPLATE, none: 'This post doesn\'t seem to have a percentage to use. Try another design, or type your own.',
+    fields: { stat: 'imPct', line: 'imPctLine', sub: 'imPctSub', source: 'imPctSource' },
+    labels: { STAT: 'stat', LINE: 'line', CONTEXT: 'sub', SOURCE: 'source' },
+    needs: ['stat', 'line'],
+  },
+  quote: {
+    label: 'Quote', hint: 'A line from the post, word for word, with one key word in blue.',
+    prompt: BLOG_QUOTE_PROMPT_TEMPLATE, none: 'The AI couldn\'t find a line short enough to quote. Try another design, or paste one in.',
+    fields: { quote: 'imQuote', key: 'imKey', name: 'imQuoteName', role: 'imQuoteRole' },
+    // Three quotes to choose from (quote1, key1 ...): see bestQuote()
+    labels: Object.fromEntries([1, 2, 3].flatMap(n => [['QUOTE ' + n, 'quote' + n], ['KEY WORD ' + n, 'key' + n], ['NAME ' + n, 'name' + n], ['ROLE ' + n, 'role' + n]])),
+    needs: ['quote1'],
+  },
+};
 const IMAGE_ICONS = Object.keys(PostImage.ICONS);
-const image = { forId: null, busy: 0, icons: IMAGE_ICONS.slice(0, 4) };   // busy: the number of the latest request, 0 when idle
+const image = {
+  forId: null, busy: 0,                 // busy: the number of the latest request, 0 when idle
+  icons: IMAGE_ICONS.slice(0, 4),
+  design: 'tips', theme: 'light', partner: null,
+  open: {}, written: {},                // which designs have text showing, and which the AI has written
+};
 let imageRequests = 0;
 
 $('imPoints').innerHTML = [0, 1, 2, 3].map(i => `
@@ -1812,6 +1980,12 @@ $('imPoints').innerHTML = [0, 1, 2, 3].map(i => `
     <button class="icon-btn" type="button" id="imIcon${i}" data-point="${i}" aria-expanded="false" aria-controls="imIcons${i}"></button></div>
   <div class="icon-grid" id="imIcons${i}" data-point="${i}" role="group" aria-label="Icons for point ${i + 1}" hidden>${IMAGE_ICONS.map(k => `<button type="button" data-icon="${k}" title="${esc(PostImage.ICONS[k].label)}" aria-label="${esc(PostImage.ICONS[k].label)}">${PostImage.iconSvg(k)}</button>`).join('')}</div>
   <textarea id="imPoint${i}" rows="2" maxlength="120"></textarea>`).join('');
+
+$('imStats').innerHTML = [0, 1, 2, 3].map(i => `
+  <div class="stat-row">
+    <div><label class="field-label" for="imStat${i}">Stat ${i + 1}</label><input type="text" id="imStat${i}" maxlength="16"></div>
+    <div><label class="field-label" for="imStatText${i}">Text (up to 4 lines)</label><textarea id="imStatText${i}" rows="3" maxlength="110"></textarea></div>
+  </div>`).join('');
 
 /* Icon picker: one grid per point, one open at a time. */
 function setIcon(i, key) {
@@ -1851,14 +2025,14 @@ $('imageCanvas').addEventListener('click', (e) => {
 });
 
 function imageText() {
-  return {
-    heading: $('imHeading').value, sub: $('imSub').value, lead: $('imLead').value,
-    points: [0, 1, 2, 3].map(i => ({ text: $('imPoint' + i).value, icon: image.icons[i] })),
-  };
+  const d = { template: image.design, theme: image.theme };
+  Object.entries(IMAGE_DESIGNS[image.design].fields).forEach(([k, id]) => { d[k] = $(id).value; });
+  if (image.design === 'tips') d.points = [0, 1, 2, 3].map(i => ({ text: d['point' + i], icon: image.icons[i] }));
+  if (image.design === 'stats') d.partner = image.partner;
+  return d;
 }
-function setImageText(d) {
-  $('imHeading').value = d.heading || ''; $('imSub').value = d.sub || ''; $('imLead').value = d.lead || '';
-  [0, 1, 2, 3].forEach(i => { $('imPoint' + i).value = (d.points || [])[i] || ''; });
+function setImageText(design, d) {
+  Object.entries(IMAGE_DESIGNS[design].fields).forEach(([k, id]) => { $(id).value = d[k] || ''; });
 }
 
 function refreshImage(blog) {
@@ -1866,36 +2040,105 @@ function refreshImage(blog) {
   const id = blog ? blog.id : null;
   if (id === image.forId) return;
   image.forId = id;
-  image.busy = 0;
-  setImageText({});
+  image.busy = 0; image.open = {}; image.written = {};
+  Object.keys(IMAGE_DESIGNS).forEach(k => setImageText(k, {}));
   [0, 1, 2, 3].forEach(i => setIcon(i, IMAGE_ICONS[i]));
   openIcons(-1);
-  $('imageEditor').hidden = true;
-  $('imageSelf').hidden = false;
-  $('imageWrite').disabled = false; $('imageWrite').textContent = 'Write my image text';
-  $('imageStatus').className = 'status'; $('imageStatus').textContent = '';
+  setPartner(null);
+  showDesign();
+}
+
+/* Shows the chosen design's fields, or just its button if it has no text yet. */
+function showDesign() {
+  const k = image.design, open = !!image.open[k];
+  $('imTemplates').innerHTML = Object.entries(IMAGE_DESIGNS).map(([key, v]) => `<button class="chip" type="button" data-k="${key}" aria-pressed="${key === k}">${esc(v.label)}</button>`).join('');
+  $('imTemplateHint').textContent = IMAGE_DESIGNS[k].hint;
+  $('imThemes').hidden = !PostImage.TEMPLATES[k].themed;
+  $('imThemes').innerHTML = Object.entries(PostImage.THEMES).map(([key, v]) => `<button class="chip" type="button" data-k="${key}" aria-pressed="${key === image.theme}">${esc(v.label)}</button>`).join('');
+  document.querySelectorAll('.image-fields [data-tpl]').forEach(el => { el.hidden = el.dataset.tpl !== k; });
+  $('imIconTip').hidden = k !== 'tips';
+  $('imageEditor').hidden = !open;
+  $('imageSelf').hidden = open;
+  $('imageWrite').disabled = !!image.busy;
+  $('imageWrite').textContent = image.written[k] ? 'Write new image text' : 'Write my image text';
+  if (!image.busy) { $('imageStatus').className = 'status'; $('imageStatus').textContent = ''; }
+  return open ? drawImage() : Promise.resolve();
+}
+function chipChoice(id, set) {
+  $(id).addEventListener('click', (e) => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    set(c.dataset.k); showDesign();
+    $(id).querySelector('[aria-pressed="true"]').focus();
+  });
+}
+chipChoice('imTemplates', k => { image.design = k; });
+chipChoice('imThemes', k => { image.theme = k; });
+
+/* The partner logo stays in this browser tab: it's only drawn on the image. */
+function setPartner(img) {
+  image.partner = img;
+  $('imPartnerRemove').hidden = !img;
+  if (!img) $('imPartner').value = '';
+}
+$('imPartner').addEventListener('change', async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const forId = image.forId, url = URL.createObjectURL(file), img = new Image();
+  try {
+    img.src = url; await img.decode();
+    if (!img.width || !img.height) throw new Error('no size');
+    if (forId === image.forId) setPartner(img);
+  } catch (err) { setPartner(null); toast('Could not open that logo. Try a PNG or JPG.'); }
+  URL.revokeObjectURL(url);
+  drawImage();
+});
+$('imPartnerRemove').addEventListener('click', () => { setPartner(null); drawImage(); });
+
+/* ---------- Checks against the blog post ----------
+   Numbers and quotes that aren't in the post get a "check this" note. It
+   doesn't stop a download: people can add their own facts. */
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+function numbersIn(text) {
+  return (String(text || '').toLowerCase()
+    .replace(/[a-z]+/g, w => NUMBER_WORDS[w] || w)
+    .replace(/(\d),(?=\d{3})/g, '$1')
+    .match(/\d+(?:\.\d+)?/g) || []).map(Number);
+}
+const plainText = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function imageChecks(d) {
+  const b = selectedBlog(); if (!b) return [];
+  const post = [b.title, b.summary, b.text].join(' ');
+  if (d.template === 'quote') {
+    const q = plainText(PostImage.bareQuote(d.quote));
+    return q && !(' ' + plainText(post) + ' ').includes(' ' + q + ' ') ? ['This quote isn\'t word for word in the blog post. Check it before you post.'] : [];
+  }
+  if (d.template !== 'stats' && d.template !== 'percent') return [];
+  const known = new Set(numbersIn(post)), missing = new Set();
+  Object.keys(IMAGE_DESIGNS[d.template].fields).forEach(k => numbersIn(d[k]).forEach(n => { if (!known.has(n)) missing.add(n); }));
+  return missing.size ? [`Not in the blog post: ${[...missing].join(', ')}. Check ${missing.size > 1 ? 'these numbers' : 'this number'} before you post.`] : [];
 }
 
 async function drawImage() {
   await PostImage.ready;
-  const d = imageText(), issues = PostImage.check(d), noSub = PostImage.hidesSub(d);
+  const d = imageText(), issues = PostImage.check(d), checks = imageChecks(d);
   PostImage.draw($('imageCanvas'), d);
-  $('imSub').disabled = noSub;
-  $('imSubLabel').textContent = noSub ? 'Subheading (not used with a 3-line heading)' : 'Subheading (up to 2 lines)';
+  if (d.template === 'tips') {
+    const noSub = PostImage.hidesSub(d);
+    $('imSub').disabled = noSub;
+    $('imSubLabel').textContent = noSub ? 'Subheading (not used with a 3-line heading)' : 'Subheading (up to 2 lines)';
+  }
   const bad = new Set(issues.map(x => x.field));
-  Object.entries({ heading: 'imHeading', sub: 'imSub', lead: 'imLead', point0: 'imPoint0', point1: 'imPoint1', point2: 'imPoint2', point3: 'imPoint3' })
-    .forEach(([k, id]) => $(id).classList.toggle('bad', bad.has(k)));
+  Object.entries(IMAGE_DESIGNS[d.template].fields).forEach(([k, id]) => $(id).classList.toggle('bad', bad.has(k)));
   $('imageIssues').hidden = !issues.length;
   $('imageIssues').innerHTML = issues.map(x => `<li>${esc(x.text)}</li>`).join('');
+  $('imageChecks').hidden = !checks.length;
+  $('imageChecks').innerHTML = checks.map(x => `<li>${esc(x)}</li>`).join('');
   $('imageDownload').disabled = $('imageCopy').disabled = issues.length > 0;
 }
-function openImageEditor() {
-  $('imageEditor').hidden = false;
-  $('imageSelf').hidden = true;
-  return drawImage();
-}
 $('imageEditor').addEventListener('input', drawImage);
-$('imageSelf').addEventListener('click', () => { openImageEditor(); $('imHeading').focus(); });
+$('imageSelf').addEventListener('click', () => {
+  image.open[image.design] = true; showDesign();
+  $(Object.values(IMAGE_DESIGNS[image.design].fields)[0]).focus();
+});
 
 function buildImagePrompt(b) {
   const notes = $('notes').value.trim();
@@ -1904,46 +2147,60 @@ function buildImagePrompt(b) {
     title: b.title, categories: b.categories.join(', ') || 'Not given', summary: b.summary || 'Not given',
     text: b.text.length > BLOG_PROMPT_CHARS ? b.text.slice(0, BLOG_PROMPT_CHARS).replace(/\s+\S*$/, '') + ' ...' : b.text,
   };
-  return BLOG_IMAGE_PROMPT_TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '');
+  return IMAGE_DESIGNS[image.design].prompt.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '');
 }
 
-/* Reads the labelled lines the AI sends back. Returns null if any are
-   missing. If it sends two versions, the first is used. */
-function parseImageText(reply) {
-  const found = {};
+/* Reads the labelled lines the AI sends back. Returns { text } to fill in,
+   or { error }. If it sends two versions, the first is used. */
+function parseImageText(design, reply) {
+  const D = IMAGE_DESIGNS[design], text = {}, seen = new Set();
   String(reply || '').split(/\r?\n/).forEach(line => {
-    const m = line.match(/^[\s*#>-]*(HEADING|SUBHEADING|LEAD|POINT\s*[1-4])[\s*]*:[\s*]*(.+)$/i);
-    if (!m) return;
-    const key = m[1].toUpperCase().replace(/\s+/g, '');
-    const text = m[2].replace(/\*+/g, '').trim().replace(/^["\u201c](.*)["\u201d]$/, '$1');
-    if (text && !found[key]) found[key] = text;
+    const m = line.match(/^[\s*#>-]*([A-Za-z]+(?:\s+WORD)?(?:\s+[1-4])?)[\s*]*:[\s*]*(.+)$/i);
+    const key = m && D.labels[m[1].toUpperCase().replace(/\s+/g, ' ')];
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    const v = m[2].replace(/\*+/g, '').trim().replace(/^["\u201c](.*)["\u201d]$/, '$1');
+    if (!/^(none|n\/a|not given)\.?$/i.test(v)) text[key] = v;
   });
-  const points = [1, 2, 3, 4].map(n => (found['POINT' + n] || '').replace(/\.$/, ''));
-  if (!found.HEADING || !found.LEAD || points.some(p => !p)) return null;
-  return { heading: found.HEADING.replace(/\.$/, ''), sub: found.SUBHEADING || '', lead: found.LEAD, points };
+  if (D.needs.some(k => !seen.has(k))) return { error: 'the AI\'s reply was missing some of the text' };
+  if (D.needs.some(k => !text[k])) return { none: D.none || 'The AI couldn\'t write this one.' };
+  (D.noStop || []).forEach(k => { text[k] = text[k].replace(/\.$/, ''); });
+  return { text };
+}
+
+/* The first of the AI's three quotes that fits the design and is word for
+   word from the post; failing that, the first that's word for word. Lines in
+   the post's own words are credited to its author, or Fuse Recruitment. */
+function bestQuote(t, b) {
+  const all = [1, 2, 3].filter(n => t['quote' + n]).map(n => ({
+    template: 'quote', quote: t['quote' + n], key: t['key' + n], name: t['name' + n] || b.author || 'Fuse Recruitment', role: t['role' + n],
+  }));
+  const exact = all.filter(d => !imageChecks(d).length);
+  return exact.find(d => !PostImage.check(d).length) || exact[0] || all[0];
 }
 
 $('imageWrite').addEventListener('click', async () => {
-  const b = selectedBlog();
+  const b = selectedBlog(), design = image.design;
   if (!b || image.busy) return;
   const mine = image.busy = ++imageRequests;
   $('imageWrite').disabled = true;
   $('imageStatus').className = 'status working'; $('imageStatus').textContent = 'Writing your image text. This takes about 15 seconds.';
-  let error = '';
+  let problem = '';
   try {
     const data = await post('/api/caption', { jobId: '', platform: state.platform, angle: state.angle, prompt: buildImagePrompt(b) });
     if (image.busy !== mine) return;      // another post was picked meanwhile
-    const text = parseImageText(data.reply);
-    if (!text) throw new Error('the AI\'s reply was missing some of the text');
-    setImageText(text);
-    await openImageEditor();
-    $('imageWrite').textContent = 'Write new image text';
-  } catch (err) { error = err.message; }
+    const got = parseImageText(design, data.reply);
+    if (got.error) throw new Error(got.error);
+    if (got.none) problem = got.none;
+    else {
+      setImageText(design, design === 'quote' ? bestQuote(got.text, b) : got.text);
+      image.open[design] = image.written[design] = true;
+    }
+  } catch (err) { problem = `Couldn't write the image text: ${err.message}. Try again, or type it yourself.`; }
   if (image.busy !== mine) return;
   image.busy = 0;
-  $('imageWrite').disabled = false;
-  $('imageStatus').className = 'status';
-  $('imageStatus').innerHTML = error ? `<div class="error">Couldn't write the image text: ${esc(error)}. Try again, or type it yourself.</div>` : '';
+  showDesign();
+  if (problem) $('imageStatus').innerHTML = `<div class="error">${esc(problem)}</div>`;
 });
 
 function imageBlob() {
@@ -1954,7 +2211,7 @@ $('imageDownload').addEventListener('click', async () => {
   const url = URL.createObjectURL(await imageBlob());
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'fuse-' + ($('imHeading').value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'post') + '.png';
+  a.download = 'fuse-' + ((imageText().heading || (selectedBlog() || {}).title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'post') + (image.design === 'tips' ? '' : '-' + image.design) + '.png';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   toast('Image downloaded');
