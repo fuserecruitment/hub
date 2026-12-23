@@ -212,8 +212,8 @@ Match `automation-finder/index.html`, the reference tool page.
   page.
 - **Caption** and **Image** tabs (`#outTabs`, `state.tab`, `showTab()`, added
   23 Dec 2026) sit under the details card. They only show for post types that
-  have an image (`imageSource()`); jobs and top talent just show the caption
-  card. "Make an image" under the drafts also opens the Image tab. The Image
+  have an image (`imageSource()`): jobs, blog posts and testimonials. Top
+  talent just shows the caption card. "Make an image" under the drafts also opens the Image tab. The Image
   tab has its own "Anything to focus on" box (`#imNotes`).
 - **Image** card (`#imageCard`, added 22 Dec 2026; blog posts and testimonials so far):
   a 1080 x 1350 PNG in one of four designs, picked from small previews
@@ -258,8 +258,28 @@ Match `automation-finder/index.html`, the reference tool page.
   `BLOG_STATS_`, `BLOG_PERCENT_` and `BLOG_QUOTE_PROMPT_TEMPLATE`);
   `parseImageText()` reads the labelled lines (HEADING, STAT 1 and so on), so
   keep the labels the same in the prompt and in `IMAGE_DESIGNS`. `refreshImage()` clears it when another post is picked.
-- Next for images: single jobs and candidates can reuse `tips`. Roundups
-  need a list template. Photos will come from a SharePoint folder.
+- **Job images** (`job` in `post-image.js`, sizes in `JOB`, added 23 Dec 2026):
+  one page per ticked job, measured from Marketing's PNGs, in navy and white
+  only (`image.jobTheme`). One job downloads as a PNG; 2 to 5 make one PDF
+  (`PostImage.pdf()`, written by hand, one JPEG per page), because LinkedIn
+  shows a PDF as pages to swipe through ("Add a document"). "Download as
+  images" gives PNGs for Instagram and Facebook. The tab is then called
+  "Slides (PDF)" and `#slideNav` switches between jobs.
+- Each job's text is kept in `image.jobText` by job id until the page is
+  closed, so ticking another job doesn't lose it. `writeJobs()` sends one
+  request per job, and only for jobs without text (or the one showing, to
+  write it again).
+- `JOB_IMAGE_PROMPT_TEMPLATE` holds Marketing's "Why this role" rules. Pay can
+  be one amount, a range, "From" or "Up to", per hour, day, week, month or
+  annum, plus or incl. super. With no pay in the ad, the panel shows only the
+  location and type of work. Location and pay come from the ad: the website's
+  location field is sometimes missing or wrong and its salary field is empty.
+- The contact comes from the ad if it has a Fuse email address (the address is
+  checked against the ad, never taken from the AI alone), otherwise it's the
+  signed-in person (`jobFromAI()`). Ads often give only a first name, so full
+  names typed in are remembered by email in localStorage
+  (`fuseSocial.consultants`). Never commit consultant names or emails.
+- Next for images: single candidates. Photos will come from a SharePoint folder.
 - Image icons: each point has a "Change icon" button that opens a grid
   (`setIcon()`, `openIcons()`, choices in `image.icons`); clicking an icon on
   the preview opens the same grid (`PostImage.iconAt()`). `ICONS` holds the 4

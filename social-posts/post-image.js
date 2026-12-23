@@ -1,11 +1,12 @@
 /* Draws Fuse's social images (1080 x 1350) on a canvas, for the Social Post
-   Generator (index.html). Four designs, all rebuilt from Marketing's files
+   Generator (index.html). Five designs, all rebuilt from Marketing's files
    (Dec 2026), with sizes and positions measured from them:
      tips     heading and four points with icons (LAYOUT)
      stats    four numbers, optional partner logo (STATS)
      percent  one big percentage with a bar (PERCENT)
      quote    a quote with one key word highlighted (QUOTE)
-   The last three come in the colours in THEMES. When a design changes, update
+     job      one job: pay, place and four reasons to apply (JOB)
+   The last four come in the colours in THEMES. When a design changes, update
    its numbers here.
 
    To add an icon: give it a key, a label for the picker, its SVG path scaled
@@ -109,6 +110,26 @@ const QUOTE = {
   role: { right: 1018, y: 969, size: 40, weight: 400, max: 956 },
   footer: { x: 61, y: 1283.6, size: 29.4, weight: 400 },
 };
+
+/* One job. In navy and white only; several jobs make a PDF, one per page. */
+const JOB = {
+  label: { x: 64.2, y: 97, size: 29.2, weight: 600 },
+  title: { x: 64, y: 217, size: 117.4, line: 128.7, weight: 600, max: 952, lines: 2 }, titleSizes: [117.4, 106, 95, 85],
+  sub: { x: 64.2, y: 434.3, size: 39.8, line: 48, weight: 400, max: 952, lines: 2 },
+  panel: { x: 64, y: 555, w: 952, h: 129.6, radius: 19 },
+  pay: { x: 92, y: 645.5, size: 75.8, weight: 600, min: 38 }, payGap: 28, payRight: 648,
+  small: { size: 29.3, line: 35.3, weight: 400 }, perY: 612,
+  fact: { size: 29.3, weight: 400, x: 725.5, max: 274, min: 22, y: [608, 653] },
+  why: { x: 64, y: 783, size: 39.7, weight: 600 },
+  boxes: [{ x: 64, y: 821 }, { x: 554, y: 821 }, { x: 64, y: 978 }, { x: 554, y: 978 }], w: 462, h: 129.6,
+  point: { size: 29.2, line: 32.5, weight: 400, max: 330, lines: 2 }, pointFits: [{}, { max: 352 }, { max: 352, size: 26.5 }, { max: 352, size: 24.5 }], pointX: 99.6, pointY: 58.5, dotX: 51, dotY: 64.7, dotR: 26.3,
+  contact: { x: 64.6, y: 1197, size: 29.4, weight: 500, max: 745, min: 22 },
+  email: { x: 64.6, y: 1232, size: 29.3, weight: 400, max: 745, min: 20 },
+  site: { x: 64.2, y: 1277, size: 29.5, weight: 400 },
+  navyLogo: { x: 829.3, y: 1170.2, w: 199.8, h: 116.3 },
+};
+const PIN = 'M688 614.2L678.8 598.2A12 12 0 1 1 699.2 598.2L690 614.2A1.1 1.1 0 0 1 688 614.2ZM689 585.4a6.4 6.4 0 1 0 0 12.8a6.4 6.4 0 1 0 0-12.8Z';
+const CASE = 'M674.6 633.6H703.4a1.4 1.4 0 0 1 1.4 1.4V641.2H696.6a2 2 0 0 0-3.4 0H685.1a2 2 0 0 0-3.4 0H673.2V635a1.4 1.4 0 0 1 1.4-1.4ZM673.2 642.8H681.4a2 2 0 0 0 4 0H692.9a2 2 0 0 0 4 0H704.8V654.6a1.4 1.4 0 0 1-1.4 1.4H674.6a1.4 1.4 0 0 1-1.4-1.4ZM683 633.6V630.2a0.8 0.8 0 0 1 0.8-0.8H694.2a0.8 0.8 0 0 1 0.8 0.8V633.6H694V630.4H684V633.6Z';
 
 const logo = new Image(), whiteLogo = new Image();
 const loaded = (img, src) => new Promise(done => { img.onload = img.onerror = done; img.src = src; });
@@ -329,6 +350,76 @@ function drawQuote(ctx, d, t) {
   drawLogo(ctx, t);
 }
 
+const jobTitle = (d) => {
+  const sizes = JOB.titleSizes.map(size => ({ ...JOB.title, size }));
+  return sizes.find(s => { const l = wrap(d.title, s); return l.length <= s.lines && !tooWide(l, s); }) || sizes[sizes.length - 1];
+};
+/* The lines beside the pay: "per hour", then "plus super". */
+const payLines = (d) => [clean(d.per) && 'per ' + clean(d.per), clean(d.super)].filter(Boolean);
+function payStyle(d) {
+  const beside = payLines(d), room = beside.length ? JOB.payGap + Math.max(...beside.map(l => textWidth(l, JOB.small))) : 0;
+  return { ...JOB.pay, max: JOB.payRight - JOB.pay.x - room };
+}
+// Wraps as the template does, or a little wider and then smaller if that's what it takes to fit.
+const pointStyle = (p) => {
+  const all = JOB.pointFits.map(x => ({ ...JOB.point, ...x }));
+  return all.find(s => { const l = wrap(p, s); return l.length <= s.lines && !tooWide(l, s); }) || all[0];
+};
+const jobPoints = (d) => [0, 1, 2, 3].map(i => clean(d['why' + i]));
+function checkJob(d) {
+  const out = [], add = (field, text) => out.push({ field, text });
+  lineRule(add, 'title', 'the job title', d.title, jobTitle(d), JOB.title.lines);
+  lineRule(add, 'sub', 'the line about the role', d.sub, JOB.sub, JOB.sub.lines);
+  if (clean(d.pay) && tooSmall(clean(d.pay), payStyle(d))) add('pay', 'The pay is too long. Keep it to an amount or a range, such as $32-$34.');
+  [['location', 'the location'], ['type', 'the type of work']].forEach(([k, name]) => {
+    if (!clean(d[k])) add(k, `Add ${name}.`);
+    else if (tooSmall(clean(d[k]), JOB.fact)) add(k, `${name[0].toUpperCase() + name.slice(1)} is too long.`);
+  });
+  jobPoints(d).forEach((p, i) => lineRule(add, 'why' + i, `reason ${i + 1}`, p, pointStyle(p), JOB.point.lines));
+  if (!clean(d.name)) add('name', 'Add the consultant\'s name.');
+  else if (tooSmall('Apply now or contact ' + clean(d.name), JOB.contact)) add('name', 'The consultant\'s name is too long.');
+  if (!/^\S+@\S+\.\S+$/.test(clean(d.email))) add('email', 'Add the consultant\'s email address.');
+  else if (tooSmall(clean(d.email), JOB.email)) add('email', 'The email address is too long.');
+  return out;
+}
+function drawJob(ctx, d, t) {
+  const J = JOB, line = (text, s, colour) => drawLines(ctx, [text], s.x, s.y, s.max ? shrink(text, s) : s, colour);
+  const T = jobTitle(d), title = wrap(d.title, T).slice(0, T.lines), P = J.panel;
+  const down = title.length < 2 ? J.title.line / 2 : 0;       // a 1-line title: share the space above and below
+  line('NOW HIRING', { ...J.label, y: J.label.y + down }, SKY);
+  drawLines(ctx, title, T.x, T.y + down, T, t.ink);
+  drawLines(ctx, wrap(d.sub, J.sub).slice(0, J.sub.lines), J.sub.x, J.sub.y - down, J.sub, t.dark ? '#D0DBE6' : t.ink);
+
+  roundRect(ctx, P.x, P.y, P.w, P.h, P.radius); ctx.fillStyle = t.dark ? t.box : '#DDEFFB'; ctx.fill();
+  const pay = clean(d.pay), facts = [[PIN, 0, clean(d.location)], [CASE, 1, clean(d.type)]];
+  const fact = (path, text, dx, dy, y) => {
+    ctx.save(); ctx.translate(dx, dy); ctx.fillStyle = SKY; ctx.fill(new Path2D(path), 'evenodd'); ctx.restore();
+    drawLines(ctx, [text], J.fact.x + dx, y, shrink(text, J.fact), t.ink);
+  };
+  if (pay) {
+    const s = payStyle(d), beside = payLines(d), size = shrink(pay, s);
+    drawLines(ctx, [pay], s.x, s.y - (s.size - size.size) * 0.3, size, SKY);
+    drawLines(ctx, beside, s.x + textWidth(pay, size) + J.payGap, J.perY + (2 - beside.length) * J.small.line / 2, J.small, t.ink);
+    facts.forEach(([path, i, text]) => fact(path, text, 0, 0, J.fact.y[i]));
+  } else {                                                    // no pay in the ad: place and type side by side
+    facts.forEach(([path, i, text]) => fact(path, text, i ? -83 : -573, i ? -22.8 : 22.2, 630));
+  }
+
+  line('Why this role:', J.why, t.ink);
+  jobPoints(d).forEach((p, i) => {
+    const b = J.boxes[i], s = pointStyle(p), lines = wrap(p, s).slice(0, s.lines), x = b.x + J.dotX, y = b.y + J.dotY;
+    roundRect(ctx, b.x, b.y, J.w, J.h, P.radius); ctx.fillStyle = t.box; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, J.dotR, 0, 7); ctx.fillStyle = SKY; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 10.3, y - 0.5); ctx.lineTo(x - 3.3, y + 6.6); ctx.lineTo(x + 10.4, y - 7.6);
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.4; ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; ctx.stroke();
+    drawLines(ctx, lines, b.x + J.pointX, b.y + J.pointY + (2 - lines.length) * s.line / 2, s, t.ink);
+  });
+  line(clean(d.name) ? 'Apply now or contact ' + clean(d.name) : 'Apply now', J.contact, t.ink);
+  line(clean(d.email), J.email, SKY);
+  line(LAYOUT.footer.text, J.site, t.source);
+  drawLogo(ctx, t, t.dark ? J.navyLogo : LAYOUT.logo);
+}
+
 function drawLogo(ctx, t, box = NEW_LOGO) {
   const img = t.dark ? whiteLogo : logo;
   if (img.naturalWidth) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, box.x, box.y, box.w, box.h); }
@@ -358,15 +449,55 @@ const TEMPLATES = {
   stats:   { check: checkStats, draw: drawStats, themed: true },
   percent: { check: checkPercent, draw: drawPercent, themed: true },
   quote:   { check: checkQuote, draw: drawQuote, themed: true },
+  job:     { check: checkJob, draw: drawJob, themed: true, themes: ['navy', 'white'] },
 };
 /* d.template picks the design (tips if it's missing), d.theme the colours. */
 const pick = (d) => TEMPLATES[d.template] || TEMPLATES.tips;
 const check = (d) => pick(d).check(d);
-function draw(canvas, d) {
+function draw(canvas, d, scale = 1) {
   const T = pick(d), t = THEMES[d.theme] || THEMES.light, ctx = canvas.getContext('2d');
-  if (canvas.width !== LAYOUT.width) { canvas.width = LAYOUT.width; canvas.height = LAYOUT.height; }
+  if (canvas.width !== LAYOUT.width * scale) { canvas.width = LAYOUT.width * scale; canvas.height = LAYOUT.height * scale; }
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
   if (T.themed) { ctx.fillStyle = t.bg; ctx.fillRect(0, 0, LAYOUT.width, LAYOUT.height); }
   T.draw(ctx, d, t);
+}
+
+const toBlob = (c, type, q) => new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('No image'))), type, q));
+/* Several images as one PDF, which LinkedIn shows as pages to swipe through.
+   One full-page JPEG per page at twice the size, written by hand so the page
+   needs no library. */
+async function pdf(pages, title) {
+  await ready;
+  const enc = new TextEncoder(), parts = [], offsets = []; let size = 0;
+  const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); size += b.length; };
+  const obj = (n, head, stream) => {
+    offsets[n] = size; put(`${n} 0 obj\n`);
+    if (stream) { put(`<<${head}/Length ${stream.length}>>\nstream\n`); put(stream); put('\nendstream'); } else put(head);
+    put('\nendobj\n');
+  };
+  const hex = Array.from('\ufeff' + clean(title), c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('');
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>');
+  obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}]>>`);
+  obj(3, `<</Title<${hex}>/Creator(Fuse Social Post Generator)>>`);
+  for (let i = 0; i < pages.length; i++) {
+    const n = 4 + i * 3, c = document.createElement('canvas');
+    draw(c, pages[i], 2);
+    const jpg = new Uint8Array(await (await toBlob(c, 'image/jpeg', 0.92)).arrayBuffer());
+    obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 810 1012.5]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+    obj(n + 1, '', enc.encode('q 810 0 0 1012.5 0 0 cm /I Do Q'));
+    obj(n + 2, `/Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode`, jpg);
+  }
+  const at = size, count = offsets.length;
+  put(`xref\n0 ${count}\n0000000000 65535 f \n` + offsets.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<</Size ${count}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${at}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+/* One image as a PNG. */
+async function png(d) {
+  await ready;
+  const c = document.createElement('canvas'); draw(c, d);
+  return toBlob(c, 'image/png');
 }
 
 /* The icon as an SVG, for the picker. Takes the colour of the text around it. */
@@ -384,5 +515,5 @@ function iconAt(x, y) {
   });
 }
 
-return { ICONS, TEMPLATES, THEMES, ready, draw, check, hidesSub, bareQuote, iconSvg, iconAt };
+return { ICONS, TEMPLATES, THEMES, ready, draw, check, pdf, png, hidesSub, bareQuote, iconSvg, iconAt };
 })();

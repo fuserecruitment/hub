@@ -231,6 +231,12 @@
 
   /* ---------- Image ---------- */
   .thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:8px;}
+  .thumbs.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:318px;}
+  .slide-nav{grid-column:1/-1;}
+  .slide-nav[hidden]{display:none;}
+  .slide-nav .bad{border-color:var(--warn);}
+  .image-fields select{width:100%;margin-bottom:12px;}
+  .two-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;}
   .thumbs.three{grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px;}
   .thumb{padding:6px 6px 8px;border:2px solid var(--line);border-radius:var(--radius-md);background:var(--white);color:var(--ink);font-family:'Work Sans',sans-serif;font-size:12.5px;font-weight:600;line-height:1.3;cursor:pointer;}
   .thumb img{display:block;width:100%;aspect-ratio:4/5;margin-bottom:6px;border:1px solid var(--line);border-radius:4px;background:var(--steel);}
@@ -335,7 +341,7 @@
     <div class="workspace-inner">
       <div class="intro">
         <h1 id="introTitle">Turn live jobs into social posts.</h1>
-        <p id="introText">Tick one job for its own post, or up to 5 for a roundup. Choose the platform and angle, and get two caption drafts to edit and post.</p>
+        <p id="introText">Tick one job for its own post, or up to 5 for a roundup. Get two caption drafts and a branded image, or a PDF with a page for each job.</p>
       </div>
 
       <div class="split">
@@ -537,13 +543,13 @@
               <div class="status" id="genStatus" role="status" aria-live="polite"></div>
               <div id="drafts" class="drafts" aria-live="polite"></div>
               <div class="next-step" id="nextImage" hidden>
-                <span>Want a branded image to go with it?</span>
+                <span id="nextImageText">Want a branded image to go with it?</span>
                 <button class="btn secondary small" type="button" id="goImage">Make an image</button>
               </div>
             </div>
 
             <div class="card out-card" id="imageCard" hidden>
-              <div class="card-label">Image</div>
+              <div class="card-label" id="imCardLabel">Image</div>
               <p class="intro-line" id="imIntro"></p>
               <div id="imDesignPick">
               <label class="field-label" id="imTemplatesLabel">Design</label>
@@ -558,6 +564,7 @@
               </div>
               <div class="status" id="imageStatus" role="status" aria-live="polite"></div>
               <div class="image-split" id="imageEditor" hidden>
+                <div class="chips slide-nav" id="slideNav" role="group" aria-label="Job to edit" hidden></div>
                 <div class="image-fields">
                   <div data-tpl="tips">
                   <label class="field-label" for="imHeading">Heading (2 or 3 lines)</label>
@@ -589,6 +596,35 @@
                     <label class="field-label" for="imPctSource">Source and year</label>
                     <input type="text" id="imPctSource" maxlength="90" placeholder="e.g. Deloitte 2027 Insurance Outlook">
                   </div>
+                  <div data-tpl="job" hidden>
+                    <label class="field-label" for="imJobTitle">Job title (up to 2 lines)</label>
+                    <input type="text" id="imJobTitle" maxlength="80">
+                    <label class="field-label" for="imJobSub">Line about the role (up to 2 lines)</label>
+                    <textarea id="imJobSub" rows="2" maxlength="140"></textarea>
+                    <label class="field-label" for="imJobPay">Pay (leave blank to leave it off)</label>
+                    <input type="text" id="imJobPay" maxlength="30" placeholder="e.g. $32-$34, $45 or $90K">
+                    <div class="two-fields">
+                      <div><label class="field-label" for="imJobPer">Paid per</label>
+                      <select id="imJobPer"><option value="">Not shown</option><option value="hour">per hour</option><option value="day">per day</option><option value="week">per week</option><option value="month">per month</option><option value="annum">per annum</option></select></div>
+                      <div><label class="field-label" for="imJobSuper">Super</label>
+                      <select id="imJobSuper"><option value="">Not shown</option><option>plus super</option><option>incl. super</option></select></div>
+                      <div><label class="field-label" for="imJobLocation">Location</label>
+                      <input type="text" id="imJobLocation" maxlength="50" placeholder="e.g. Eagle Farm, QLD"></div>
+                      <div><label class="field-label" for="imJobType">Type of work</label>
+                      <input type="text" id="imJobType" maxlength="40" placeholder="e.g. Full time"></div>
+                    </div>
+                    <p class="field-label">Why this role (4 reasons, up to 2 lines each)</p>
+                    <div class="row-fields">
+                      <input type="text" id="imJobWhy0" maxlength="70" aria-label="Reason 1">
+                      <input type="text" id="imJobWhy1" maxlength="70" aria-label="Reason 2">
+                      <input type="text" id="imJobWhy2" maxlength="70" aria-label="Reason 3">
+                      <input type="text" id="imJobWhy3" maxlength="70" aria-label="Reason 4">
+                    </div>
+                    <label class="field-label" for="imJobName">Consultant's full name</label>
+                    <input type="text" id="imJobName" maxlength="60" placeholder="e.g. Sam Taylor">
+                    <label class="field-label" for="imJobEmail">Consultant's email</label>
+                    <input type="text" id="imJobEmail" maxlength="80" placeholder="e.g. staylor@fuserecruitment.com">
+                  </div>
                   <div data-tpl="quote" hidden>
                     <label class="field-label" for="imQuote">Quote (3 to 5 lines)</label>
                     <textarea id="imQuote" rows="4" maxlength="200"></textarea>
@@ -611,9 +647,11 @@
                   <div class="btn-row">
                     <button class="btn small" type="button" id="imageDownload">Download image</button>
                     <button class="btn secondary small" type="button" id="imageCopy">Copy image</button>
+                    <button class="btn secondary small" type="button" id="slideImages" hidden>Download as images</button>
                   </div>
                   <p class="tip" id="imIconTip">To change an icon, click it on the image or use the button beside each point.</p>
-                  <p class="tip">Open your post first, then copy the image and paste it in with Ctrl+V, or upload the download. Check it against the <span id="imSourceNoun">blog post</span> before you post.</p>
+                  <p class="tip" id="imJobTip" hidden>On LinkedIn, start a post, click the + and choose <strong>Add a document</strong>. Pick the PDF, give it a title, then paste your caption. For Instagram and Facebook, use the images. Check every page against its job ad before you post.</p>
+                  <p class="tip" id="imPostTip">Open your post first, then copy the image and paste it in with Ctrl+V, or upload the download. Check it against the <span id="imSourceNoun">blog post</span> before you post.</p>
                 </div>
               </div>
             </div>
@@ -1018,6 +1056,60 @@ KEY WORD 3: ...
 NAME 3: ...
 ROLE 3: ...`;
 
+/* For the job image. The "why this role" rules are Marketing's (Dec 2026). */
+const JOB_IMAGE_PROMPT_TEMPLATE = `You are helping a recruitment consultant at Fuse Recruitment turn a job ad into one branded image for social media. You write the text that goes on the image, and there is only one version.
+
+THE JOB AND THE PAY
+- Title: the job title from the Title line below, in 1 to 4 words and Title Case, never more than 34 characters. Leave out pay, location, shifts, hours and the company.
+- About: one short sentence on what kind of role and employer it is, such as "A permanent role with an established international industrial supplier." 7 to 11 words, never more than 80 characters. Don't include pay or location.
+- Pay: only the amount or range from the ad, such as $32-$34, $45.50, $90K or $110K-$115K. Write thousands with a K. Give both ends of a range. If the ad gives a minimum or maximum only, write "From $32" or "Up to $90K". Never use a referral bonus. If the ad doesn't give the pay, write NONE.
+- Per: what that amount is for, exactly one of: hour, day, week, month, annum. A yearly salary or package is annum.
+- Super: PLUS if super is paid on top, INCL if the amount includes super (such as a total package), or NONE if the ad doesn't say.
+- Location: the suburb or city the full ad gives, a comma, then the state in capitals, such as "Eagle Farm, QLD". If the job covers an area, name the area, such as "South East QLD". Never more than 24 characters. If the full ad doesn't say, write NONE.
+- Contact: the Fuse Recruitment consultant the ad says to contact. Give their full name if the ad has it anywhere, otherwise just the first name, exactly as the ad writes it. NONE if there isn't one.
+- Email: that consultant's fuserecruitment.com email address, exactly as the ad writes it, or NONE.
+
+WHY THIS ROLE
+Write 4 points that give a suitable candidate a reason to apply.
+1. Read the whole ad for benefits. Check the intro, client description and duties as well as the benefits list. Selling points are often buried there.
+2. List everything the candidate gets: bonuses, allowances, vehicle or equipment; flexibility, hours, roster or extra leave; paid training, skills and progression; job security; team, culture and working environment; variety or type of work; employer reputation, size or growth.
+3. Remove requirements and plain duties. If a point describes what the employer wants, leave it out. Keep a duty only if it can honestly be written as a benefit.
+4. Remove repeats. Don't reuse anything shown elsewhere on the image: the pay, super, location or type of work.
+5. Choose the strongest 4. Put specific, less common benefits first. "8 weeks of fully paid training" beats "great training". Cover 4 different reasons to apply.
+6. Write each point from the candidate's side, in 3 to 6 words and never more than 40 characters, counting spaces. Shorten anything longer: "Structured onboarding and training", not "Structured onboarding and technical development". Keep real figures. Use sentence case with no full stop.
+7. Check every point. It must be in the ad, matter to a candidate, be free of cliches such as "exciting opportunity", and not identify the client.
+If the ad really doesn't have 4, write NONE for the rest. NONE is always better than something the ad doesn't say.
+{{notes}}
+THE JOB AD
+Title: {{title}}
+Location: {{location}}
+Work type: {{workType}}
+Summary: {{summary}}
+
+Full ad:
+"""
+{{text}}
+"""
+
+${WRITING_RULES}
+${JOB_FACTS}
+- Never name the client company on the image, even if the ad does.
+
+OUTPUT
+Write exactly these lines with these labels, and nothing else:
+TITLE: ...
+ABOUT: ...
+PAY: ...
+PER: ...
+SUPER: ...
+LOCATION: ...
+CONTACT: ...
+EMAIL: ...
+WHY 1: ...
+WHY 2: ...
+WHY 3: ...
+WHY 4: ...`;
+
 /* For the Quote image on a testimonial. The person's name is never sent: the
    page adds it to the image itself, if they've agreed to be named. */
 const TESTI_IMAGE_PROMPT_TEMPLATE = `You are helping someone at Fuse Recruitment turn a testimonial from {{whoShort}} into a single social media image. The image shows one short quote from it.
@@ -1048,7 +1140,7 @@ KEY WORD 3: ...`;
 const TYPES = {
   jobs: {
     title: 'Turn live jobs into social posts.',
-    text: 'Tick one job for its own post, or up to 5 for a roundup. Choose the platform and angle, and get two caption drafts to edit and post.',
+    text: 'Tick one job for its own post, or up to 5 for a roundup. Get two caption drafts and a branded image, or a PDF with a page for each job.',
     list: 'Live jobs',
     search: 'Search title, location or reference',
     emptyTitle: 'Tick a job to get started',
@@ -2033,13 +2125,27 @@ const IMAGE_DESIGNS = {
     labels: Object.fromEntries([1, 2, 3].flatMap(n => [['QUOTE ' + n, 'quote' + n], ['KEY WORD ' + n, 'key' + n], ['NAME ' + n, 'name' + n], ['ROLE ' + n, 'role' + n]])),
     needs: ['quote1'],
   },
+  job: {
+    label: 'Job', only: true,
+    prompt: JOB_IMAGE_PROMPT_TEMPLATE,
+    fields: { title: 'imJobTitle', sub: 'imJobSub', pay: 'imJobPay', per: 'imJobPer', super: 'imJobSuper', location: 'imJobLocation', type: 'imJobType',
+      why0: 'imJobWhy0', why1: 'imJobWhy1', why2: 'imJobWhy2', why3: 'imJobWhy3', name: 'imJobName', email: 'imJobEmail' },
+    labels: { TITLE: 'title', ABOUT: 'sub', PAY: 'pay', PER: 'per', SUPER: 'super', LOCATION: 'location', CONTACT: 'name', EMAIL: 'email',
+      'WHY 1': 'why0', 'WHY 2': 'why1', 'WHY 3': 'why2', 'WHY 4': 'why3' },
+    needs: ['title', 'sub'], noStop: ['title', 'pay', 'location', 'why0', 'why1', 'why2', 'why3'],
+  },
 };
+/* The designs for blog posts. Testimonials only use quote, jobs only job. */
+const BLOG_DESIGNS = Object.entries(IMAGE_DESIGNS).filter(([, v]) => !v.only);
 const IMAGE_ICONS = Object.keys(PostImage.ICONS);
 const image = {
   forId: null, busy: 0,                 // busy: the number of the latest request, 0 when idle
   icons: IMAGE_ICONS.slice(0, 4),
   design: 'tips', theme: 'light', partner: null,
   blogDesign: null,                     // the design to go back to after a testimonial
+  jobTheme: 'navy',                     // jobs come in navy and white, so they keep their own colour
+  jobText: {},                          // each job's text by job id, kept while the page is open
+  slide: 0,                             // which of the ticked jobs is showing
   open: {}, written: {},                // which designs have text showing, and which the AI has written
 };
 let imageRequests = 0;
@@ -2098,6 +2204,10 @@ $('imageCanvas').addEventListener('click', (e) => {
 function showTab() {
   const has = !!imageSource(), onImage = has && state.tab === 'image';
   $('outTabs').hidden = $('nextImage').hidden = !has;
+  const many = currentMode() === 'multi';
+  $('tabImage').textContent = many ? 'Slides (PDF)' : 'Image';
+  $('nextImageText').textContent = many ? 'Want slides to go with it?' : 'Want a branded image to go with it?';
+  $('goImage').textContent = many ? 'Make slides' : 'Make an image';
   $('captionCard').hidden = onImage;
   $('imageCard').hidden = !onImage;
   document.querySelectorAll('.out-tab').forEach(t => {
@@ -2130,6 +2240,8 @@ const SAMPLES = {
   stats: { stat0: '86%', text0: 'a number from the post and what it means.', stat1: '$120k', text1: 'amounts work well too.', stat2: '6 weeks', text2: 'so do lengths of time.', stat3: '4 Feb', text3: 'or an important date.', source: 'Where it came from, 2026' },
   percent: { stat: '75%', line: 'is the number people notice first, so make it a good one.', sub: 'A related fact from the post goes here.', source: 'Where it came from, 2026' },
   quote: { quote: 'One strong line, word for word, with a key word in blue', key: 'blue', name: 'Their name', role: 'Their role and company' },
+  job: { title: 'Your Job Title Here', sub: 'One line about the role and the kind of employer it is.', pay: '$32-$34', per: 'hour', super: 'plus super', location: 'Suburb, QLD', type: 'Full time',
+    why0: 'The strongest reason to apply', why1: 'Something they\'ll get or learn', why2: 'Hours, training or equipment', why3: 'The team or the workplace', name: 'Your Name', email: 'you@fuserecruitment.com' },
 };
 const thumbCache = {};
 function thumb(design, theme) {
@@ -2143,17 +2255,21 @@ function thumb(design, theme) {
   }
   return thumbCache[key];
 }
-/* Blog posts choose between designs. Testimonials only have the quote, so
+/* Blog posts choose between designs. Testimonials and jobs only have one, so
    they choose between its colours. */
+const theme = () => (image.design === 'job' ? image.jobTheme : image.theme);
+const themesFor = (design) => Object.entries(PostImage.THEMES).filter(([k]) => (PostImage.TEMPLATES[design].themes || [k]).includes(k))
+  .sort(([a], [b]) => (PostImage.TEMPLATES[design].themes || []).indexOf(a) - (PostImage.TEMPLATES[design].themes || []).indexOf(b));
+function setTheme(k) { if (image.design === 'job') image.jobTheme = k; else image.theme = k; }
 async function showThumbs() {
   await PostImage.ready;
-  const testi = !!image.blogDesign, on = testi ? image.theme : image.design;
-  const items = testi
-    ? Object.entries(PostImage.THEMES).map(([k, v]) => [k, v.label, thumb('quote', k)])
-    : Object.entries(IMAGE_DESIGNS).map(([k, v]) => [k, v.label, thumb(k, image.theme)]);
-  const box = $('imTemplates'), kind = testi ? 'colour' : 'design';
+  const one = !!image.blogDesign, on = one ? theme() : image.design;
+  const items = one
+    ? themesFor(image.design).map(([k, v]) => [k, v.label, thumb(image.design, k)])
+    : BLOG_DESIGNS.map(([k, v]) => [k, v.label, thumb(k, image.theme)]);
+  const box = $('imTemplates'), kind = one ? image.design : 'design';
   if (box.dataset.kind !== kind) {
-    box.dataset.kind = kind; box.classList.toggle('three', testi);
+    box.dataset.kind = kind; box.classList.toggle('three', items.length === 3); box.classList.toggle('two', items.length === 2);
     box.innerHTML = items.map(([k, label]) => `<button class="thumb" type="button" data-k="${k}"><img alt="">${esc(label)}</button>`).join('');
   }
   items.forEach(([k, , src]) => {
@@ -2163,11 +2279,87 @@ async function showThumbs() {
   });
 }
 
+/* ---------- Job images: one page per ticked job ---------- */
+const jobSource = (j) => ({ noun: 'job ad', title: j.title, text: [j.title, j.location, j.workType, j.salary, j.summary, j.description].join(' '), author: '' });
+/* Who to contact when the ad doesn't say: whoever is signed in. */
+function signedInContact() {
+  let email = ''; try { email = (localStorage.getItem('fuseHub.email') || '').trim(); } catch (e) {}
+  return { name: $('name').value.trim(), email };
+}
+/* Full names typed in before, by email address. Ads often give only a first
+   name, so this saves typing it each time. Kept in this browser only. */
+const consultants = () => { try { return JSON.parse(store.get('consultants')) || {}; } catch (e) { return {}; } };
+function rememberConsultant(d) {
+  const name = d.name.trim().replace(/\s+/g, ' '), email = d.email.trim().toLowerCase();
+  if (/\S\s+\S/.test(name) && /^\S+@fuserecruitment\.com$/.test(email)) store.set('consultants', JSON.stringify({ ...consultants(), [email]: name }));
+}
+/* "Rocklea QLD 4106" on the website is "Rocklea, QLD" on the image. */
+const tidyPlace = (t) => String(t || '').replace(/\s*\b\d{4}\b\s*$/, '').replace(/\s+Area\b/i, '').replace(/,?\s+(QLD|NSW|VIC|ACT|WA|SA|TAS|NT)$/, ', $1').trim();
+/* What a job's page starts with before the AI (or the person) writes it. */
+const jobStart = (j) => ({ title: j.title, location: tidyPlace(j.location), type: j.workType, ...signedInContact() });
+const jobPage = (j) => ({ ...(image.jobText[j.id] || jobStart(j)), template: 'job', theme: image.jobTheme });
+/* The AI's answer, tidied to suit the design. The contact comes from the ad
+   only if the ad really has that email address. */
+function jobFromAI(j, t) {
+  const text = { ...t }, ad = j.description.toLowerCase();
+  text.pay = String(t.pay || '').replace(/\s*[-\u2013\u2014]\s*/g, '-').replace(/(\d)\s?k\b/gi, '$1K').replace(/^(\$.*-)(\d)/, '$1$$$2');
+  const per = String(t.per || '').toLowerCase().replace(/^per\s+/, '').replace(/^year$/, 'annum');
+  text.per = text.pay && ['hour', 'day', 'week', 'month', 'annum'].includes(per) ? per : '';
+  text.super = !text.pay ? '' : /^plus/i.test(t.super || '') ? 'plus super' : /^incl/i.test(t.super || '') ? 'incl. super' : '';
+  text.sub = String(t.sub || '').replace(/([^.!?])$/, '$1.');
+  text.location = tidyPlace(t.location || j.location);
+  text.type = j.workType;
+  const inAd = [...new Set(ad.match(/[\w.-]+@fuserecruitment\.com/g) || [])], me = signedInContact();
+  const email = inAd.includes(String(t.email || '').toLowerCase()) ? t.email.toLowerCase() : inAd.length === 1 ? inAd[0] : '';
+  if (!email || email === me.email.toLowerCase()) return Object.assign(text, me);
+  return Object.assign(text, { name: consultants()[email] || t.name || '', email });
+}
+function showSlide(i) {
+  const jobs = pickedJobs();
+  image.slide = Math.max(0, Math.min(i, jobs.length - 1));
+  $('slideNav').hidden = jobs.length < 2;
+  $('slideNav').innerHTML = jobs.map((j, n) => `<button class="chip" type="button" data-slide="${n}" aria-pressed="${n === image.slide}">${n + 1}. ${esc(j.title.length > 28 ? j.title.slice(0, 26).trim() + '...' : j.title)}</button>`).join('');
+  if (jobs.length) setImageText('job', jobPage(jobs[image.slide]));
+}
+$('slideNav').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-slide]'); if (!b) return;
+  const n = +b.dataset.slide; showSlide(n); drawImage();
+  $('slideNav').children[n].focus();
+});
+/* Keeps what's typed with its job, so it's there when the job is shown again. */
+function keepJobText() {
+  const src = imageSource(); if (image.design !== 'job' || !src || !src.job) return;
+  const d = {}; Object.entries(IMAGE_DESIGNS.job.fields).forEach(([k, id]) => { d[k] = $(id).value; });
+  image.jobText[src.job.id] = d;
+}
+/* Writes each ticked job that has no text yet, or rewrites the one showing.
+   Returns a message about any that didn't work. */
+async function writeJobs(src, mine) {
+  const waiting = src.jobs.filter(j => !image.jobText[j.id]), list = waiting.length ? waiting : [src.job];
+  const failed = [];
+  await Promise.all(list.map(async j => {
+    try {
+      const data = await post('/api/caption', { jobId: '', platform: state.platform, angle: state.angle, prompt: buildImagePrompt({ job: j }) });
+      const got = parseImageText('job', data.reply);
+      if (!got.text) throw new Error(got.error || 'the ad doesn\'t have enough detail');
+      if (image.busy === mine || !image.jobText[j.id]) image.jobText[j.id] = jobFromAI(j, got.text);
+    } catch (err) { failed.push([j, err.message]); }
+  }));
+  if (!failed.length) return '';
+  const why = failed[0][1];
+  return src.jobs.length === 1 ? `Couldn't write the image: ${why}. Try again, or type it yourself.`
+    : `Couldn't write ${failed.map(([j]) => j.title).join(' or ')}: ${why}. Try again, or type it in.`;
+}
+
 /* What the image is about: { id, noun, title, text, author } or null. */
 function imageSource() {
   if (state.type === 'blogs') {
     const b = selectedBlog();
     return b && { id: b.id, noun: 'blog post', title: b.title, text: [b.title, b.summary, b.text].join(' '), author: b.author, blog: b };
+  }
+  if (state.type === 'jobs') {
+    const jobs = pickedJobs(), job = jobs[image.slide] || jobs[0];
+    return job ? { ...jobSource(job), id: 'jobs:' + jobs.map(j => j.id).join(), jobs, job } : null;
   }
   if (state.type === 'testimonials' && hasContent()) {
     const t = testimonial();
@@ -2186,7 +2378,7 @@ function testimonialCredit(t) {
 }
 
 function imageText() {
-  const d = { template: image.design, theme: image.theme };
+  const d = { template: image.design, theme: theme() };
   Object.entries(IMAGE_DESIGNS[image.design].fields).forEach(([k, id]) => { d[k] = $(id).value; });
   if (image.design === 'tips') d.points = [0, 1, 2, 3].map(i => ({ text: d['point' + i], icon: image.icons[i] }));
   if (image.design === 'stats') d.partner = image.partner;
@@ -2199,7 +2391,7 @@ function setImageText(design, d) {
 }
 
 function refreshImage() {
-  const src = imageSource(), testi = !!(src && src.testi);
+  const src = imageSource(), testi = !!(src && src.testi), job = !!(src && src.job), many = job && src.jobs.length > 1;
   showTab();
   const id = src ? src.id : null;
   if (id === image.forId) {
@@ -2212,15 +2404,22 @@ function refreshImage() {
   [0, 1, 2, 3].forEach(i => setIcon(i, IMAGE_ICONS[i]));
   openIcons(-1);
   setPartner(null);
-  $('imNotes').value = '';
-  if (testi && !image.blogDesign) { image.blogDesign = image.design; image.design = 'quote'; }
-  if (src && !testi && image.blogDesign) { image.design = image.blogDesign; image.blogDesign = null; }
-  $('imIntro').textContent = testi
+  if (!many) $('imNotes').value = '';
+  if (testi || job) { image.blogDesign = image.blogDesign || image.design; image.design = job ? 'job' : 'quote'; }
+  if (job) { image.open.job = src.jobs.some(j => image.jobText[j.id]); showSlide(image.slide); }
+  else $('slideNav').hidden = true;
+  if (src && !testi && !job && image.blogDesign) { image.design = image.blogDesign; image.blogDesign = null; }
+  $('imIntro').textContent = many
+    ? 'Turn your jobs into one PDF with a page for each, which people swipe through on LinkedIn. The AI writes the text from the ads, and you can change any of it.'
+    : job
+    ? 'Turn the job into a branded image. The AI writes the text from the ad, and you can change any of it.'
+    : testi
     ? 'Turn the testimonial into a branded image. The AI picks a line, word for word, and you can change it.'
     : 'Turn the post into a branded image. Pick a design and the AI writes the text, which you can change.';
   $('imWho').hidden = testi;
-  $('imTemplatesLabel').textContent = testi ? 'Colour' : 'Design';
-  $('imNotes').placeholder = testi ? 'e.g. how quickly we filled the role' : 'e.g. the salary figures, or advice for hiring managers';
+  $('imTemplatesLabel').textContent = testi || job ? 'Colour' : 'Design';
+  $('imCardLabel').textContent = many ? 'Slides (PDF)' : 'Image';
+  $('imNotes').placeholder = testi ? 'e.g. how quickly we filled the role' : job ? 'e.g. the training, or the short commute' : 'e.g. the salary figures, or advice for hiring managers';
   $('imWhoNote').hidden = !testi;
   if (src) $('imSourceNoun').textContent = src.noun;
   showDesign();
@@ -2230,15 +2429,20 @@ function refreshImage() {
 function showDesign() {
   const k = image.design, open = !!image.open[k];
   showThumbs();
+  const jobs = k === 'job' ? pickedJobs() : [], many = jobs.length > 1;
+  $('slideImages').hidden = $('imJobTip').hidden = !many;
+  $('imageCopy').hidden = $('imPostTip').hidden = many;
+  $('imageDownload').textContent = many ? 'Download PDF' : 'Download image';
   $('imTemplateHint').textContent = image.blogDesign ? 'You can change the colour at any time.' : IMAGE_DESIGNS[k].hint + ' These are examples only.';
   $('imThemes').hidden = !PostImage.TEMPLATES[k].themed;
-  $('imThemes').innerHTML = Object.entries(PostImage.THEMES).map(([key, v]) => `<button class="chip" type="button" data-k="${key}" aria-pressed="${key === image.theme}">${esc(v.label)}</button>`).join('');
+  $('imThemes').innerHTML = themesFor(k).map(([key, v]) => `<button class="chip" type="button" data-k="${key}" aria-pressed="${key === theme()}">${esc(v.label)}</button>`).join('');
   document.querySelectorAll('.image-fields [data-tpl]').forEach(el => { el.hidden = el.dataset.tpl !== k; });
   $('imIconTip').hidden = k !== 'tips';
   $('imageEditor').hidden = !open;
   $('imageSelf').hidden = open;
   $('imageWrite').disabled = !!image.busy;
-  $('imageWrite').textContent = image.blogDesign ? (image.written[k] ? 'Pick another quote' : 'Pick my quote') : image.written[k] ? 'Write new image text' : 'Write my image text';
+  const waiting = jobs.filter(j => !image.jobText[j.id]).length;
+  $('imageWrite').textContent = k === 'job' ? (!many ? (waiting ? 'Write my image' : 'Write it again') : waiting === jobs.length ? 'Write my slides' : waiting ? `Write the other ${waiting === 1 ? 'job' : waiting + ' jobs'}` : 'Write this job again') : image.blogDesign ? (image.written[k] ? 'Pick another quote' : 'Pick my quote') : image.written[k] ? 'Write new image text' : 'Write my image text';
   if (!image.busy) { $('imageStatus').className = 'status'; $('imageStatus').textContent = ''; }
   return open ? drawImage() : Promise.resolve();
 }
@@ -2249,8 +2453,8 @@ function chipChoice(id, set) {
     $(id).querySelector(`[data-k="${k}"]`).focus();
   });
 }
-chipChoice('imTemplates', k => { if (image.blogDesign) image.theme = k; else image.design = k; });
-chipChoice('imThemes', k => { image.theme = k; });
+chipChoice('imTemplates', k => { if (image.blogDesign) setTheme(k); else image.design = k; });
+chipChoice('imThemes', setTheme);
 
 /* The partner logo stays in this browser tab: it's only drawn on the image. */
 function setPartner(img) {
@@ -2279,11 +2483,13 @@ function numbersIn(text) {
   return (String(text || '').toLowerCase()
     .replace(/[a-z]+/g, w => NUMBER_WORDS[w] || w)
     .replace(/(\d),(?=\d{3})/g, '$1')
+    .replace(/(\d)(\s*(?:-|\u2013|to)\s*\$?\d+(?:\.\d+)?\s?k\b)/g, '$1k$2')   // $110-115k is $110k to $115k
+    .replace(/(\d+(?:\.\d+)?)\s?k\b/g, (_, n) => n * 1000)
     .match(/\d+(?:\.\d+)?/g) || []).map(Number);
 }
 const plainText = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-function imageChecks(d) {
-  const src = imageSource(); if (!src) return [];
+function imageChecks(d, src = imageSource()) {
+  if (!src) return [];
   if (d.template === 'quote') {
     const out = [], quote = PostImage.bareQuote(d.quote), text = ` ${plainText(src.text)} `;
     // Words may be cut with ...: each part has to be there, in order.
@@ -2299,10 +2505,15 @@ function imageChecks(d) {
     }
     return out;
   }
-  if (d.template !== 'stats' && d.template !== 'percent') return [];
+  if (!['stats', 'percent', 'job'].includes(d.template)) return [];
   const known = new Set(numbersIn(src.text)), missing = new Set();
-  Object.keys(IMAGE_DESIGNS[d.template].fields).forEach(k => numbersIn(d[k]).forEach(n => { if (!known.has(n)) missing.add(n); }));
-  return missing.size ? [`Not in the blog post: ${[...missing].join(', ')}. Check ${missing.size > 1 ? 'these numbers' : 'this number'} before you post.`] : [];
+  Object.keys(IMAGE_DESIGNS[d.template].fields).filter(k => k !== 'email').forEach(k => numbersIn(d[k]).forEach(n => { if (!known.has(n)) missing.add(n); }));
+  const out = missing.size ? [`Not in the ${src.noun}: ${[...missing].join(', ')}. Check ${missing.size > 1 ? 'these numbers' : 'this number'} before you post.`] : [];
+  if (d.template === 'job') {
+    if (d.name && !/\S\s+\S/.test(d.name.trim())) out.push('Only a first name is showing. Add the consultant\'s surname.');
+    if (d.email && !/@fuserecruitment\.com$/i.test(d.email.trim())) out.push('That isn\'t a Fuse email address.');
+  }
+  return out;
 }
 
 async function drawImage() {
@@ -2320,13 +2531,23 @@ async function drawImage() {
   $('imageIssues').innerHTML = issues.map(x => `<li>${esc(x.text)}</li>`).join('');
   $('imageChecks').hidden = !checks.length;
   $('imageChecks').innerHTML = checks.map(x => `<li>${esc(x)}</li>`).join('');
-  $('imageDownload').disabled = $('imageCopy').disabled = issues.length > 0;
+  let others = false;
+  if (d.template === 'job') pickedJobs().forEach((j, n, all) => {
+    const wrong = n === image.slide ? issues.length > 0 : PostImage.check(jobPage(j)).length > 0;
+    if (all.length > 1) $('slideNav').children[n].classList.toggle('bad', wrong);
+    if (wrong && n !== image.slide) { others = true; $('imageIssues').hidden = false; $('imageIssues').insertAdjacentHTML('beforeend', `<li>Job ${n + 1} (${esc(j.title)}) isn't finished yet.</li>`); }
+  });
+  $('imageDownload').disabled = $('imageCopy').disabled = $('slideImages').disabled = issues.length > 0 || others;
 }
-$('imageEditor').addEventListener('input', drawImage);
+$('imageEditor').addEventListener('change', (e) => {
+  if (e.target.id === 'imJobName' || e.target.id === 'imJobEmail') rememberConsultant({ name: $('imJobName').value, email: $('imJobEmail').value });
+});
+$('imageEditor').addEventListener('input', () => { keepJobText(); drawImage(); });
 $('imageSelf').addEventListener('click', () => {
   const src = imageSource();
   image.open[image.design] = true;
   if (src && src.testi) $('imQuote').value = src.testi.quote;   // trim it down from the full testimonial
+  if (src && src.job) { keepJobText(); showSlide(image.slide); }
   showDesign();
   $(Object.values(IMAGE_DESIGNS[image.design].fields)[0]).focus();
 });
@@ -2340,6 +2561,14 @@ function buildImagePrompt(src) {
       notes: notes ? `Also keep in mind: ${notes}\n` : '',
     };
     return TESTI_IMAGE_PROMPT_TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
+  }
+  if (src.job) {
+    const j = src.job, v = {
+      title: j.title, location: j.location || 'Not given', workType: j.workType || 'Not given', summary: j.summary || 'Not given',
+      text: j.description.length > BLOG_PROMPT_CHARS ? j.description.slice(0, BLOG_PROMPT_CHARS).replace(/\s+\S*$/, '') + ' ...' : j.description,
+      notes: notes ? `Also keep in mind: ${notes}\n` : '',
+    };
+    return JOB_IMAGE_PROMPT_TEMPLATE.replace(/\{\{(\w+)\}\}/g, (_, k) => v[k] ?? '');
   }
   const b = src.blog;
   const vals = {
@@ -2364,7 +2593,7 @@ function parseImageText(design, reply) {
   });
   if (D.needs.some(k => !seen.has(k))) return { error: 'the AI\'s reply was missing some of the text' };
   if (D.needs.some(k => !text[k])) return { none: D.none || 'The AI couldn\'t write this one.' };
-  (D.noStop || []).forEach(k => { text[k] = text[k].replace(/\.$/, ''); });
+  (D.noStop || []).filter(k => text[k]).forEach(k => { text[k] = text[k].replace(/\.$/, ''); });
   return { text };
 }
 
@@ -2398,9 +2627,14 @@ $('imageWrite').addEventListener('click', async () => {
   if (!src || image.busy) return;
   const mine = image.busy = ++imageRequests;
   $('imageWrite').disabled = true;
-  $('imageStatus').className = 'status working'; $('imageStatus').textContent = src.testi ? 'Picking a quote. This takes about 15 seconds.' : 'Writing your image text. This takes about 15 seconds.';
+  $('imageStatus').className = 'status working'; $('imageStatus').textContent = src.testi ? 'Picking a quote. This takes about 15 seconds.' : src.job && src.jobs.length > 1 ? 'Writing your slides. This takes about 20 seconds.' : 'Writing your image text. This takes about 15 seconds.';
   let problem = '', note = '';
-  try {
+  if (src.job) {
+    problem = await writeJobs(src, mine);
+    if (image.busy !== mine) return;        // the ticked jobs changed meanwhile
+    image.open.job = src.jobs.some(j => image.jobText[j.id]);
+    showSlide(image.slide);
+  } else try {
     const data = await post('/api/caption', { jobId: '', platform: state.platform, angle: state.angle, prompt: buildImagePrompt(src) });
     if (image.busy !== mine) return;      // another post was picked meanwhile
     const got = parseImageText(design, data.reply);
@@ -2427,15 +2661,35 @@ $('imageWrite').addEventListener('click', async () => {
 function imageBlob() {
   return new Promise((done, fail) => $('imageCanvas').toBlob(b => (b ? done(b) : fail(new Error('No image'))), 'image/png'));
 }
-$('imageDownload').addEventListener('click', async () => {
-  await drawImage();
-  const url = URL.createObjectURL(await imageBlob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'fuse-' + ((imageText().heading || (imageSource() || {}).title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'post') + (image.design === 'tips' ? '' : '-' + image.design) + '.png';
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  toast('Image downloaded');
+}
+function imageFileName() {
+  const d = imageText(), about = d.heading || (d.template === 'job' && d.title) || (imageSource() || {}).title || '';
+  return 'fuse-' + (about.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'post') + (image.design === 'tips' ? '' : '-' + image.design);
+}
+const manyJobs = () => (image.design === 'job' && pickedJobs().length > 1 ? pickedJobs() : null);
+$('imageDownload').addEventListener('click', async () => {
+  await drawImage();
+  const jobs = manyJobs();
+  try {
+    if (jobs) saveFile(await PostImage.pdf(jobs.map(jobPage), 'Fuse Recruitment jobs'), `fuse-${jobs.length}-jobs.pdf`);
+    else saveFile(await imageBlob(), imageFileName() + '.png');
+    toast(jobs ? 'PDF downloaded' : 'Image downloaded');
+  } catch (e) { toast('Could not make the file. Try again.'); }
+});
+$('slideImages').addEventListener('click', async () => {
+  const jobs = manyJobs(); if (!jobs) return;
+  try {
+    for (const [i, j] of jobs.entries()) {
+      saveFile(await PostImage.png(jobPage(j)), `fuse-${jobs.length}-jobs-${i + 1}.png`);
+      await new Promise(r => setTimeout(r, 300));   // browsers drop downloads that come too fast
+    }
+    toast(`${jobs.length} images downloaded`);
+  } catch (e) { toast('Could not make the images. Try again.'); }
 });
 $('imageCopy').addEventListener('click', async () => {
   try {
