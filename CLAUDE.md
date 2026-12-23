@@ -195,7 +195,7 @@ Match `automation-finder/index.html`, the reference tool page.
   (role)" and the name and company never go into the prompt. Prompt:
   `TESTI_PROMPT_TEMPLATE` (`PLATFORMS.testi` / `ANGLES.testi`) with
   `TESTI_FACTS`: quote word for word, may shorten with ..., never reword.
-  The same details will feed the testimonial graphic template later. A
+  The same details feed the testimonial image. A
   "Find reviews on SEEK" link opens Fuse's SEEK reviews page
   (au.seek.com/recruiters/agencies/fuse-recruitment) in a new tab for people
   to copy from by hand; the page never reads SEEK itself. SEEK
@@ -210,8 +210,13 @@ Match `automation-finder/index.html`, the reference tool page.
   (`shareLink()`; Facebook doesn't allow prefilled text), or instagram.com
   (posting is app-only). Posts go to the person's own profile, not a company
   page.
-- **Image** card (`#imageCard`, added 22 Dec 2026; blog posts only so far):
-  a 1080 x 1350 PNG in one of four designs, picked with the Design chips
+- **Caption** and **Image** tabs (`#outTabs`, `state.tab`, `showTab()`, added
+  23 Dec 2026) sit under the details card. They only show for post types that
+  have an image (`imageSource()`); jobs and top talent just show the caption
+  card. "Make an image" under the drafts also opens the Image tab. The Image
+  tab has its own "Anything to focus on" box (`#imNotes`).
+- **Image** card (`#imageCard`, added 22 Dec 2026; blog posts and testimonials so far):
+  a 1080 x 1350 PNG in one of four designs, picked from small previews
   (`IMAGE_DESIGNS`; `PostImage.TEMPLATES`). The first, `tips`, has a heading,
   subheading, lead-in line and four points.
   `post-image.js` draws it on a canvas (`window.PostImage`: `ICONS`, `draw`,
@@ -235,14 +240,24 @@ Match `automation-finder/index.html`, the reference tool page.
   (it doesn't block the download). For quotes the AI offers three and
   `bestQuote()` uses the first that fits and is word for word. The post's own
   words are credited to "Fuse Recruitment" unless someone changes it.
+- The previews (`showThumbs()`, `thumb()`) are drawn by `post-image.js` from
+  the example wording in `SAMPLES`, so they follow any change to a design. For
+  testimonials they show the three colours instead.
+- Testimonials use only the `quote` design, with
+  `TESTI_IMAGE_PROMPT_TEMPLATE`. `imageSource()` gives the image code the blog
+  post or testimonial it's about. The name under the quote comes from the
+  form through `testimonialCredit()`, which must follow the same rule as
+  `attributionLine()`: without the "OK to use their name" tick it's only "A
+  client" or "A candidate" plus their role. The name and company are never
+  sent to the AI from those boxes, and an amber note shows if the quote
+  itself mentions them. Cuts marked with ... count as word for word.
 - The image text comes from the same `/api/caption` route and "Write caption"
   flow, with one prompt per design (`BLOG_IMAGE_PROMPT_TEMPLATE`,
   `BLOG_STATS_`, `BLOG_PERCENT_` and `BLOG_QUOTE_PROMPT_TEMPLATE`);
   `parseImageText()` reads the labelled lines (HEADING, STAT 1 and so on), so
   keep the labels the same in the prompt and in `IMAGE_DESIGNS`. `refreshImage()` clears it when another post is picked.
-- Next for images: single jobs and candidates can reuse `tips`, and
-  testimonials can reuse `quote`. Roundups need a list template. Photos will
-  come from a SharePoint folder.
+- Next for images: single jobs and candidates can reuse `tips`. Roundups
+  need a list template. Photos will come from a SharePoint folder.
 - Image icons: each point has a "Change icon" button that opens a grid
   (`setIcon()`, `openIcons()`, choices in `image.icons`); clicking an icon on
   the preview opens the same grid (`PostImage.iconAt()`). `ICONS` holds the 4
